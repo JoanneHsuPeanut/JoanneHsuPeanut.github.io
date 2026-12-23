@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>初等應用統計・教師儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 和學習網頁同一套外觀：白底黑線、模組紅藍黃綠；圖表用色盲友善的固定色票 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mut:light-dark(#5b6470,#9aa4b1);--line:light-dark(#e3e6ea,#28303a);--paper:light-dark(#f3f5f7,#161b22);
+--m1:light-dark(#e6261f,#ff5a4f);--m2:light-dark(#0a5cff,#5b93ff);--m3:#ffb400;--m4:light-dark(#00a05a,#25c47c);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);
+--neu:light-dark(#c2c2c2,#474747);--grid:light-dark(#e7e7e7,#303030);
+--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--goodt:light-dark(#006c10,#53c556)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Figtree,"Noto Sans TC",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--m2);outline-offset:2px}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:22px;font-weight:800}
+h3{font-size:17px;font-weight:700}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px max(3vw,12px);background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{font-weight:900;font-size:17px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand i{width:20px;height:20px;border-radius:50%;border:5px solid var(--ink)}
+.src{font-size:13px;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.sm{min-height:32px;padding:3px 10px;font-size:13px;border-width:1.5px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(3vw,14px)}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,57px);background:var(--bg);z-index:20}
+.tabs a{flex:none;padding:10px 14px;text-decoration:none;font-weight:700;white-space:nowrap;border-bottom:3px solid transparent;color:var(--mut)}
+.tabs a[aria-current]{border-color:var(--ink);color:var(--ink)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 0}
+.filters label{font-size:13px;font-weight:700;color:var(--mut);display:flex;align-items:center;gap:6px}
+.sel,.dt{min-height:36px;padding:4px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.sec{padding:18px 0 26px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.lede{color:var(--mut);margin:6px 0 14px;max-width:52em}
+.note{font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--bg)}
+.card h3{margin-bottom:4px}
+/* stat tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:6px}
+.tile{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile>span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.tile b{display:block;font-size:32px;font-weight:800;line-height:1.15;margin-top:4px}
+.tile small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:700;background:var(--paper);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+th[data-sort]{cursor:pointer}th[data-sort]:hover{color:var(--ink)}
+th[aria-sort=ascending]::after{content:" ▲"}th[aria-sort=descending]::after{content:" ▼"}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--paper)}
+.heat td.c{text-align:center;font-variant-numeric:tabular-nums;font-weight:600;border:2px solid var(--bg);border-radius:6px;min-width:64px}
+.lchip{display:inline-flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+.lchip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+/* bars built in HTML */
+.meter{display:flex;align-items:center;gap:8px;min-width:120px}
+.meter .tr{flex:1;height:8px;background:var(--paper);border-radius:4px;overflow:hidden}
+.meter .tr i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}
+.meter b{font-variant-numeric:tabular-nums;font-size:13px;min-width:3.2em;text-align:right}
+.stack{display:flex;gap:2px;height:26px;border-radius:5px;overflow:hidden}
+.stack i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.stack i.dk{color:#0b0b0b}
+.srow{display:grid;grid-template-columns:minmax(80px,140px) 1fr 52px;gap:10px;align-items:center;margin:6px 0}
+.srow>span:first-child{font-weight:700;font-size:14px}
+.srow>small{font-size:12px;color:var(--mut);text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 4px;padding:0;list-style:none;font-size:13px;color:var(--mut)}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.hbar{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:10px;align-items:center;margin:5px 0;font-size:14px}
+.hbar .tr{height:18px;background:transparent;display:flex;align-items:center;gap:6px}
+.hbar .tr i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--s1)}
+.hbar .tr b{font-size:13px;font-variant-numeric:tabular-nums}
+/* status */
+.flag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:1px 8px 1px 6px;border-radius:999px;border:1.5px solid;margin:1px 4px 1px 0;white-space:nowrap}
+.flag.warn{border-color:var(--warn)}.flag.serious{border-color:var(--serious)}.flag.crit{border-color:var(--crit)}
+.flag::before{content:"";width:8px;height:8px;border-radius:50%}
+.flag.warn::before{background:var(--warn)}.flag.serious::before{background:var(--serious)}.flag.crit::before{background:var(--crit)}
+.ok{color:var(--goodt);font-weight:700}
+/* swimlane & grid heatmaps */
+.lane{display:grid;gap:1px;font-size:11px}
+.lane .lb a{color:var(--ink)}
+.lane .lb{position:sticky;left:0;background:var(--bg);font-weight:700;font-size:12px;padding-right:8px;white-space:nowrap;z-index:1}
+.lane .cl{height:16px;border-radius:2px;background:var(--paper)}
+.lane .mh{font-size:11px;color:var(--mut);white-space:nowrap;overflow:visible}
+.wk td.c{width:auto;height:22px;padding:0;border:1px solid var(--bg);border-radius:3px;min-width:16px}
+/* tooltip */
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-size:13px;line-height:1.45;max-width:300px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+/* empty state */
+.drop{border:2px dashed var(--line);border-radius:18px;padding:34px 22px;text-align:center;margin:28px 0}
+.drop.over{border-color:var(--m2);background:var(--paper)}
+.drop ul{text-align:left;display:inline-block;margin:10px 0;color:var(--mut)}
+.warnbox{border-left:4px solid var(--warn);background:var(--paper);padding:8px 12px;border-radius:6px;margin:10px 0;font-size:14px}
+/* modal */
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;max-width:min(920px,96vw);width:100%;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.dlg{padding:18px 20px}
+.dlg header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dlg header h2{margin-right:auto}
+.qtext{background:var(--paper);border-radius:10px;padding:10px 12px;margin:8px 0}
+.opt{display:grid;grid-template-columns:28px 1fr minmax(90px,30%);gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.opt .tr{display:flex;align-items:center;gap:6px}.opt .tr i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--neu)}
+.opt.right .tr i{background:var(--good)}
+.opt b.l{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink);font-size:12px}
+.opt.right b.l{border-color:var(--good);background:var(--good);color:#fff}
+details.num{margin-top:8px;font-size:13px}details.num summary{cursor:pointer;color:var(--mut)}
+svg text{fill:var(--ink);font-family:Figtree,"Noto Sans TC",sans-serif}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
+@media (max-width:640px){.tile b{font-size:26px}.srow{grid-template-columns:72px 1fr 44px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand"><i></i>初等應用統計・教師儀表板</div><span class="src" id="srcline"></span><button class="btn sm" id="bclear" type="button" hidden>清除資料</button><button class="btn pri sm" type="button" onclick="document.getElementById('fin').click()">匯入檔案</button><input type="file" id="fin" multiple accept=".csv,.json,text/csv,application/json" class="sr-only" aria-label="匯入學生檔案"><input type="file" id="gin" accept=".csv,text/csv" class="sr-only" aria-label="匯入分組檔"></header>
+<main id="app"></main>
+<div id="tip" role="tooltip" hidden></div>
+<dialog id="dlg"><div class="dlg" id="dlgb"></div></dialog>
+<script>
+/* 題目、課次、動畫的資料，從 IntroStatistics.html 抽出來的（題目文字已轉成純文字）。學習網頁的題目有改，這裡也要重新產生。 */
+const META={"mods": [{"id": 1, "name": "統計思維入門"}, {"id": 2, "name": "描述統計"}, {"id": 3, "name": "常態與抽樣分佈"}, {"id": 4, "name": "推論統計"}], "lessons": [{"id": 1, "m": 1, "short": "為何學統計", "title": "Why Study Statistics？為何學統計", "nq": 5, "nr": 2, "anim": ["pop"]}, {"id": 2, "m": 1, "short": "研究與設計", "title": "統計基本概念、研究問題與實驗設計", "nq": 6, "nr": 2, "anim": ["assign"]}, {"id": 3, "m": 2, "short": "測量與圖表", "title": "量測、頻率分佈與資料圖表展示", "nq": 17, "nr": 6, "anim": ["hist"]}, {"id": 4, "m": 2, "short": "集中與變異", "title": "集中量數、變異量數與分佈形狀", "nq": 16, "nr": 4, "anim": ["trans", "spread", "box", "kurt"]}, {"id": 5, "m": 3, "short": "z 分數與機率", "title": "百分位數、常態分佈與 z 分數", "nq": 10, "nr": 4, "anim": ["z"]}, {"id": 6, "m": 2, "short": "相關", "title": "相關性 Correlation", "nq": 6, "nr": 3, "anim": ["cor"]}, {"id": 7, "m": 3, "short": "抽樣分佈", "title": "抽樣分佈與中央極限定理", "nq": 25, "nr": 3, "anim": ["se", "clt"]}, {"id": 8, "m": 4, "short": "信賴區間與檢定", "title": "信賴區間與假設檢定（z 檢定）", "nq": 28, "nr": 4, "anim": ["ciw", "ci", "reject", "power"]}, {"id": 9, "m": 4, "short": "t 檢定", "title": "單母數檢定：單一樣本 t 檢定", "nq": 17, "nr": 2, "anim": ["t", "tz"]}, {"id": 10, "m": 4, "short": "雙母數檢定", "title": "雙母數檢定：獨立樣本與相依樣本 t 檢定", "nq": 12, "nr": 4, "anim": ["two", "paired"]}], "quiz": [{"id": "c1-0", "lid": 1, "src": "依簡報自編", "q": "「從樣本計算統計值，用來推論母體參數」屬於哪一種統計？", "o": ["敘述性統計", "推論性統計", "機率論", "抽樣設計"], "a": [1], "multi": false}, {"id": "c1-1", "lid": 1, "src": "依簡報自編", "q": "下列何者屬於敘述性統計？", "o": ["假設檢定", "信賴區間", "平均數與標準差", "用樣本推論母體平均數"], "a": [2], "multi": false}, {"id": "c1-2", "lid": 1, "src": "作業一 第 8 題", "q": "W 研究員使用匿名調查，研究台灣大學生的學習習慣。「所有台灣大學生」是：", "o": ["樣本", "統計值", "母體", "參數"], "a": [2], "multi": false}, {"id": "c1-3", "lid": 1, "src": "作業一 第 9 題", "q": "研究者通常只用少數參與者做研究，但希望把結果推廣到有興趣的群組。也就是把由 ___ 得到的結果推論到 ___。", "o": ["樣本、母體", "統計值、樣本", "母體、樣本", "參數、母體"], "a": [0], "multi": false}, {"id": "c1-4", "lid": 1, "src": "作業一 第 17 題（是非）", "q": "母體的平均分數是一個統計值。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c2-0", "lid": 2, "src": "課後測驗・第二週", "q": "Belle 隨機抽樣 100 位圖書館讀者，記錄他們借的「第一本書」的類型：85 位借小說、15 位借非小說。「第一本書」的類型最適合描述為？", "o": ["常數（constant）", "變數（variable）"], "a": [1], "multi": false}, {"id": "c2-1", "lid": 2, "src": "課後測驗・第二週", "q": "一個二元變項（dichotomous variable）同時也是一個類別變項（categorical variable）嗎？", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c2-2", "lid": 2, "src": "課後測驗・第二週", "q": "下列哪一項最正確描述 R Markdown 的主要功能？", "o": ["提供互動式資料視覺化的即時儀表板", "將文字敘述、R 程式碼與輸出整合於同一文件，並可一鍵產生 HTML／PDF／Word 等可重現報告", "專門用來執行大型資料庫查詢", "把 .R 檔改成另一個副檔名，不能在文件中執行程式碼"], "a": [1], "multi": false}, {"id": "c2-3", "lid": 2, "src": "課後測驗・第二週", "q": "在 RStudio 中，哪一組套件與函數可以正確讀取 SPSS 檔案（.sav）？", "o": ["library(readxl) → read_excel()", "library(dplyr) → read_spss()", "library(foreign) → read_sav()", "library(haven) → read_spss()"], "a": [3], "multi": false}, {"id": "c2-4", "lid": 2, "src": "作業一 第 10 題", "q": "由不可分割的類別組成、相鄰類別之間不存在其他分數的變數，稱為 ___ 變數。", "o": ["自", "應", "間斷／離散", "連續"], "a": [2], "multi": false}, {"id": "c2-5", "lid": 2, "src": "作業一 第 18 題（是非）", "q": "實驗的目標是為了證明一個變數的變化會導致另一個變數的變化。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c3-0", "lid": 3, "src": "課後測驗・第三週", "q": "「Joy 的分數是 Eric 的三倍。」這句話隱含的測量尺度是？", "o": ["名義尺度（Nominal）", "次序尺度（Ordinal）", "等距尺度（Interval）", "比例尺度（Ratio）"], "a": [3], "multi": false}, {"id": "c3-1", "lid": 3, "src": "課後測驗・第三週", "q": "對於次序尺度（Ordinal）的變項，下列哪一項不適用？", "o": ["IBM 與 Apple 不同", "IBM 大於 Apple", "IBM 比 Apple 多兩個單位", "以上各項描述皆適用"], "a": [2], "multi": false}, {"id": "c3-2", "lid": 3, "src": "課後測驗・第三週", "q": "老師想比較不同科系學生的「學習動機高低」（高、中、低三個等級），最適合哪一種圖表？", "o": ["長條圖", "折線圖", "散佈圖", "直方圖"], "a": [0], "multi": false}, {"id": "c3-3", "lid": 3, "src": "課後測驗・第三週", "q": "關於莖葉圖，下列哪些敘述正確？（可複選）", "o": ["可以同時呈現資料分布與每一筆原始數據", "繪製時可將資料依大小排序", "必須先分組距才能繪製", "無法看出最小值與最大值", "以十位數作為「莖」、個位數作為「葉」"], "a": [0, 1, 4], "multi": true}, {"id": "c3-4", "lid": 3, "src": "作業一 第 1 題", "q": "頻率分佈表內有多少個人的成績？", "o": ["N=54", "N=10", "N=14", "無法確定"], "a": [1], "multi": false}, {"id": "c3-5", "lid": 3, "src": "作業一 第 2 題", "q": "在頻率分佈表內，有多少個人的 X 得分 =5？", "o": ["1", "2", "3", "4"], "a": [1], "multi": false}, {"id": "c3-6", "lid": 3, "src": "作業一 第 3 題", "q": "利用頻率分佈表，∑X= ？", "o": ["10", "14", "25", "35"], "a": [3], "multi": false}, {"id": "c3-7", "lid": 3, "src": "作業一 第 4 題", "q": "X=3 的觀察值數目占所有觀察值數目的比例為？", "o": ["0.10", "0.20", "0.30", "0.40"], "a": [0], "multi": false}, {"id": "c3-8", "lid": 3, "src": "作業一 第 5 題", "q": "W 教授想調查心理學簡介課程內每位學生的「學術專業類別」。他應該用哪一種圖形呈現資料？", "o": ["長條圖", "直方圖", "莖葉圖", "以上皆非"], "a": [0], "multi": false}, {"id": "c3-9", "lid": 3, "src": "作業一 第 6 題", "q": "這是哪一種圖形呈現方式？", "o": ["長條圖", "直方圖", "莖葉圖", "以上皆非"], "a": [1], "multi": false}, {"id": "c3-10", "lid": 3, "src": "作業一 第 7 題", "q": "在此圖中，有多少個人 X 變數的觀察值為 2？", "o": ["1", "2", "4", "無法確定"], "a": [1], "multi": false}, {"id": "c3-11", "lid": 3, "src": "作業一 第 11 題", "q": "研究員下結論說「小明的分數是阿簡分數的三倍」。這些測量資料必須是 ___ 尺度。", "o": ["名義（Nominal）", "順序（Ordinal）", "等距（Interval）", "比例（Ratio）"], "a": [3], "multi": false}, {"id": "c3-12", "lid": 3, "src": "作業一 第 14 題（是非）", "q": "間斷變數（可能值為 1 到 100 的整數）的頻率分佈表中，有一組組距為 20−29，此組距的寬度是 9 點。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c3-13", "lid": 3, "src": "作業一 第 15 題（是非）", "q": "在頻率分佈圖中，垂直軸（y 軸）底部通常表示頻率為零。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c3-14", "lid": 3, "src": "作業一 第 16 題（是非）", "q": "如果成績測量是以等距尺度（Interval）轉換，我們可以使用直方圖顯示其頻率分佈。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c3-15", "lid": 3, "src": "作業一 第 19 題（是非）", "q": "參與者被分類為高、中、低自尊程度，這種分類是名義尺度（Nominal）的測量。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c3-16", "lid": 3, "src": "作業一 第 20 題（是非）", "q": "要確定兩個人之間「有多少程度」的不同，必須使用等距（Interval）或比例（Ratio）尺度的量測。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c4-0", "lid": 4, "src": "課後測驗・第四週", "q": "一組分數的變異數具有下列哪一種特性？", "o": ["永遠等於 1", "只能是大於 0 的數值", "可以是任何數值，包括負數、0 或正數", "可以是任何大於或等於 0 的數值"], "a": [3], "multi": false}, {"id": "c4-1", "lid": 4, "src": "課後測驗・第四週", "q": "在高分端加入兩個極端分數，會對哪一個統計量產生較大的影響？", "o": ["眾數比中位數影響更大", "中位數比眾數影響更大", "平均數比中位數影響更大", "皆不會受到影響"], "a": [2], "multi": false}, {"id": "c4-2", "lid": 4, "src": "課後測驗・第四週", "q": "盒鬚圖中，中位數靠近盒子的 Q1，代表什麼？", "o": ["正偏態", "負偏態", "資料分布完全對稱", "沒有極端值"], "a": [0], "multi": false}, {"id": "c4-3", "lid": 4, "src": "課後測驗・第四週", "q": "下列哪些是繪製盒鬚圖的正確步驟？（可複選）", "o": ["將資料由小到大排序", "找出最小值、最大值、中位數、Q1、Q3", "計算平均數與標準差", "畫出盒子（Q1 到 Q3）並標示中位數", "畫出鬍鬚延伸到最小值與最大值，並標示極端值"], "a": [0, 1, 3, 4], "multi": true}, {"id": "c4-4", "lid": 4, "src": "作業一 第 12 題", "q": "計算 (∑X)2 時，第一步是什麼？", "o": ["平方每一個數字", "相加所有的數字", "相加平方後的數字", "平方所有數字的總和"], "a": [1], "multi": false}, {"id": "c4-5", "lid": 4, "src": "作業一 第 13 題", "q": "X={3, 0, 5, 2}，計算 ∑X2 的值。", "o": ["20", "38", "100", "400"], "a": [1], "multi": false}, {"id": "c4-6", "lid": 4, "src": "作業二 第 1 題", "q": "第一組樣本 n=4、M=10；第二組 n=6、M=5。合併兩組後的平均數 M 是多少？", "o": ["70/4=17.5", "70/6=11.67", "70/10=7", "無法確定"], "a": [2], "multi": false}, {"id": "c4-7", "lid": 4, "src": "作業二 第 2 題", "q": "分數 1, 3, 4, 6, 7, 8, 12, 23 的中位數為何？", "o": ["6", "6.5", "7", "64/8=8"], "a": [1], "multi": false}, {"id": "c4-8", "lid": 4, "src": "作業二 第 3 題", "q": "A 分佈為正偏態。三種集中量數由小到大（左到右）排列為？", "o": ["平均值，中位數，眾數", "眾數，中位數，平均值", "平均值，眾數，中位數", "中位數，平均值，眾數"], "a": [1], "multi": false}, {"id": "c4-9", "lid": 4, "src": "作業二 第 4 題", "q": "母體 μ=50、σ=10。每個觀察值都加 5，新的平均值與標準差為？", "o": ["μ=50、σ=10", "μ=55、σ=10", "μ=50、σ=15", "μ=55、σ=15"], "a": [1], "multi": false}, {"id": "c4-10", "lid": 4, "src": "作業二 第 5 題", "q": "樣本分數為 1, 4, 7，離均差平方和 SS 與變異數為？", "o": ["SS=18、變異數 =6", "SS=18、變異數 =9", "SS=66、變異數 =22", "SS=66、變異數 =33"], "a": [1], "multi": false}, {"id": "c4-11", "lid": 4, "src": "作業二 第 6 題", "q": "樣本中分數與平均值的最大距離是 11 點、最小距離是 4 點。標準差的範圍為？", "o": ["不少於 4", "在 4 跟 11 之間", "大於 11", "無法判定"], "a": [1], "multi": false}, {"id": "c4-12", "lid": 4, "src": "作業二 第 13 題（是非）", "q": "母體平均值 =40。每個分數加 5 點，新的母體平均值為 μ=45。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c4-13", "lid": 4, "src": "作業二 第 14 題（是非）", "q": "A 分佈的平均值為 84、中位數為 80。此分佈為負偏態。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c4-14", "lid": 4, "src": "作業二 第 15 題（是非）", "q": "負的離均差表示該分數低於平均值。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c4-15", "lid": 4, "src": "作業二 第 16 題（是非）", "q": "對任何母體，∑(X−μ)2 始終等於零。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c5-0", "lid": 5, "src": "課後測驗・第五週", "q": "數學成績近似常態，平均 70、標準差 10。根據經驗法則，約多少比例的學生落在 50 到 90 分？", "o": ["約 34%", "約 68%", "約 95%", "約 99.7%"], "a": [2], "multi": false}, {"id": "c5-1", "lid": 5, "src": "課後測驗・第五週", "q": "Joy 考 85 分，班平均 75、標準差 5。Joy 的 z 分數與意義？", "o": ["z=1，比平均高 1 分", "z=2，比平均高 2 個標準差", "z=2，比平均高 2 分", "z=−2，比平均低 2 個標準差"], "a": [1], "multi": false}, {"id": "c5-2", "lid": 5, "src": "課後測驗・第五週", "q": "標準常態分佈中，z=1.00 左側的機率？", "o": ["0.1587", "0.5000", "0.8413", "0.9772"], "a": [2], "multi": false}, {"id": "c5-3", "lid": 5, "src": "課後測驗・第五週（魔王題）", "q": "標準常態分佈中，P(0≤Z≤1.96)= ？", "o": ["0.4750", "0.9500", "0.0250", "0.9750"], "a": [0], "multi": false}, {"id": "c5-4", "lid": 5, "src": "作業二 第 7 題", "q": "母體 μ=40、σ=8，X=46 的 z 分數為？", "o": ["+0.50", "+0.75", "+1.00", "+1.50"], "a": [1], "multi": false}, {"id": "c5-5", "lid": 5, "src": "作業二 第 8 題", "q": "把 μ=85、σ=12 的母體觀察值轉成 z 分數。z 分數母體的標準差是？", "o": ["σ=12", "σ=1.00", "σ=0", "無法確定"], "a": [1], "multi": false}, {"id": "c5-6", "lid": 5, "src": "作業二 第 9 題", "q": "把 M=85、s=12 的樣本值轉成 z 分數。轉換後的平均值和標準差為？", "o": ["M=85、s=12", "M=0、s=12", "M=85、s=1", "M=0、s=1"], "a": [3], "multi": false}, {"id": "c5-7", "lid": 5, "src": "作業二 第 10 題", "q": "機率值永遠：", "o": ["大於或等於 0", "小於或等於 1", "是正數", "以上皆正確"], "a": [3], "multi": false}, {"id": "c5-8", "lid": 5, "src": "作業二 第 11 題", "q": "常態分佈中，z=1.00 和 z=1.50 之間的機率為？", "o": ["0.0919", "0.2255", "0.7745", "0.1838"], "a": [0], "multi": false}, {"id": "c5-9", "lid": 5, "src": "作業二 第 12 題", "q": "常態分佈 μ=80、σ=20。哪一個分數把分佈分成最高 15% 與其他 85%？", "o": ["X=59.2", "X=100.8", "X=95", "X=65"], "a": [1], "multi": false}, {"id": "c6-0", "lid": 6, "src": "課後測驗・第六週", "q": "研究大學生睡眠時間（X）與學業表現（Y），r=−0.45。下列何者正確？", "o": ["兩者沒有任何線性關係", "睡眠時間越多，學業表現越好", "睡眠時間越少，學業表現越好", "兩者呈現強烈正向線性關係"], "a": [2], "multi": false}, {"id": "c6-1", "lid": 6, "src": "課後測驗・第六週", "q": "Cov(X,Y)=7、SDX=5、SDY=7，相關係數是？", "o": ["0.20", "−0.50", "0.12", "−0.17"], "a": [0], "multi": false}, {"id": "c6-2", "lid": 6, "src": "課後測驗・第六週", "q": "Cov(X,Y)=12、Var(X)=16、Var(Y)=36，相關係數是？", "o": ["0.2", "0.3", "0.4", "0.5"], "a": [3], "multi": false}, {"id": "c6-3", "lid": 6, "src": "作業三 第 13 題", "q": "X 與 Y 的皮爾森相關係數 r=+1.00，代表：", "o": ["每一次 X 增加時，我們都可以完美地預測 Y 也會同時增加", "當 X 改變時，Y 也會改變", "當 X 減少時，Y 也會減少", "以上都對"], "a": [3], "multi": false}, {"id": "c6-4", "lid": 6, "src": "作業三 第 14 題", "q": "以上兩變數的皮爾森相關係數為？", "o": ["為正", "為負", "為零", "無法判別"], "a": [1], "multi": false}, {"id": "c6-5", "lid": 6, "src": "作業三 第 15 題", "q": "五對觀察值，X 的變異數 =10、Y 的變異數 =40、共變異數 =10。r= ？", "o": ["r=10/20=0.50", "r=10/400=0.025", "r=10/20=0.707", "r=40/100=0.40"], "a": [0], "multi": false}, {"id": "c7-0", "lid": 7, "src": "課後測驗・第七週", "q": "中央極限定理主要說明的是：", "o": ["母體必須服從常態分配，樣本平均數才會是常態分配", "當樣本數足夠大時，樣本平均數的分配會趨近常態分配，不論母體分配形狀", "樣本數愈小，樣本平均數的分配越接近常態", "樣本的變異會隨樣本數增加而增加"], "a": [1], "multi": false}, {"id": "c7-1", "lid": 7, "src": "課後測驗・第七週", "q": "下列哪一項「不是」中央極限定理的前提條件？", "o": ["樣本必須獨立抽取", "樣本來自同一母體", "母體必須為常態分配", "樣本數必須足夠大"], "a": [2], "multi": false}, {"id": "c7-2", "lid": 7, "src": "課後測驗・第七週", "q": "μ=50、σ=10、n=100，樣本平均數的標準誤為？", "o": ["10", "5", "1", "0.1"], "a": [2], "multi": false}, {"id": "c7-3", "lid": 7, "src": "課後測驗・第七週", "q": "英文成績 μ=80、σ=10，隨機抽 25 名學生，樣本平均數小於 82 的機率？", "o": ["0.1587", "0.3085", "0.6915", "0.8413"], "a": [3], "multi": false}, {"id": "c7-4", "lid": 7, "src": "考題範例・統計基本概念 2", "q": "下列敘述正確的有幾項？ ① 樣本數夠大時，樣本平均數的分佈會趨近常態，即使母體不是常態 ② 抽樣分佈描述的是母體中所有個體的分佈情況 ③ 抽樣分佈的標準誤會隨樣本數增加而減小 ④ 中央極限定理僅適用於母體本身是常態分佈的情況 ⑤ 抽樣分佈的平均數等於母體平均數", "o": ["1 項", "3 項", "4 項", "5 項"], "a": [1], "multi": false}, {"id": "c7-5", "lid": 7, "src": "作業三 第 1 題", "q": "從 μ=100、σ=20 的母體選取 n=25 的樣本。平均而言，樣本均值與母體均值的平均距離為？", "o": ["25", "20", "4", "0.8"], "a": [2], "multi": false}, {"id": "c7-6", "lid": 7, "src": "作業三 第 2 題", "q": "從母體隨機抽取 n=36 的樣本。下列何種分佈「一定」是常態分佈？", "o": ["樣本內的分數", "母體內的分數", "樣本均值的抽樣分佈", "以上皆非"], "a": [2], "multi": false}, {"id": "c7-7", "lid": 7, "src": "作業三 第 3 題", "q": "從 μ=80、σ=36 的母體重複抽取 n=9 的樣本。樣本均值抽樣分佈的期望值 E[M] 為？", "o": ["4", "12", "16", "80"], "a": [3], "multi": false}, {"id": "c7-8", "lid": 7, "src": "作業三 第 4 題", "q": "從 μ=80、σ=36 的母體重複抽取 n=4 的樣本。標準誤為？", "o": ["4", "9", "18", "36"], "a": [2], "multi": false}, {"id": "c7-9", "lid": 7, "src": "作業三 第 5 題", "q": "從 μ=80、σ=20 的母體重複抽樣。哪一種樣本數可以使 E[M]=80？", "o": ["n=4", "n=16", "n=64", "以上皆可"], "a": [3], "multi": false}, {"id": "c7-10", "lid": 7, "src": "作業三 第 6 題", "q": "n=25 的樣本均值抽樣分佈標準誤為 2。母體標準差為？", "o": ["2", "2/5", "10", "50"], "a": [2], "multi": false}, {"id": "c7-11", "lid": 7, "src": "作業三 第 7 題", "q": "哪一種組合的標準誤最小？", "o": ["大樣本和大標準差", "小樣本和大標準差", "大樣本和小標準差", "小樣本和小標準差"], "a": [2], "multi": false}, {"id": "c7-12", "lid": 7, "src": "作業三 第 8 題", "q": "從 μ=70、σ=12 的母體重複抽取 n=4。樣本均值 =76 的 z 分數為？", "o": ["z=0.25", "z=0.50", "z=1.00", "z=2.00"], "a": [2], "multi": false}, {"id": "c7-13", "lid": 7, "src": "作業三 第 9 題", "q": "n=9 的樣本標準誤為 4。從同一母體抽 n=16，標準誤應為？", "o": ["12", "9", "3", "2"], "a": [2], "multi": false}, {"id": "c7-14", "lid": 7, "src": "作業三 第 10 題", "q": "從 μ=80、σ=20 的常態母體抽樣，哪一個最不可能出現？", "o": ["n=4，M≥90", "n=4，M≥85", "n=25，M≥88", "n=25，M≥84"], "a": [2], "multi": false}, {"id": "c7-15", "lid": 7, "src": "作業三 第 11 題", "q": "從 μ=40、σ=6 的母體重複抽取 n=9。樣本均值大於 43 的機率？", "o": ["0.3085", "0.6915", "0.9332", "0.0668"], "a": [3], "multi": false}, {"id": "c7-16", "lid": 7, "src": "作業三 第 12 題", "q": "從 μ=100、σ=20 的母體抽取 n=4。樣本均值為 110，z 分數為？", "o": ["0.50", "1.00", "2.00", "4.00"], "a": [1], "multi": false}, {"id": "c7-17", "lid": 7, "src": "作業三 第 16 題（是非）", "q": "為了使樣本均值的抽樣分佈為常態，樣本數一定要 n≥30。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c7-18", "lid": 7, "src": "作業三 第 17 題（是非）", "q": "如果樣本取自常態分佈的母體，其樣本均值分佈也會是常態分佈。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c7-19", "lid": 7, "src": "作業三 第 18 題（是非）", "q": "從同一母體取樣多次所得到的眾多樣本均值的分佈，稱為抽樣分佈。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c7-20", "lid": 7, "src": "作業三 第 19 題（是非）", "q": "當樣本數增加，標準誤也會隨之增加。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c7-21", "lid": 7, "src": "作業三 第 20 題（是非）", "q": "母體標準差增加時，樣本均值分佈的標準誤也會隨之增加。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c7-22", "lid": 7, "src": "作業三 第 21 題（是非）", "q": "平均而言，樣本數增加時，樣本均值與母體均值之間的距離也會增加。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c7-23", "lid": 7, "src": "作業三 第 22 題（是非）", "q": "從 σ=10 的母體抽 n=16，會比從 σ=5 的母體抽 n=16 提供更準確的母體均值估計。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c7-24", "lid": 7, "src": "作業三 第 23 題（是非）", "q": "樣本均值的 z 分數為 3 時，此樣本會被視為非常極端、不易觀察到的樣本。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c8-0", "lid": 8, "src": "考題範例・統計基本概念 1", "q": "研究者算出樣本平均身高的 95% 信賴區間為 160～170 cm。下列解釋何者正確？", "o": ["95% 的受試者身高介於 160～170 cm", "這個樣本的平均身高一定落在 160～170 cm", "重複抽取很多樣本並各自計算 95% 信賴區間，約 95% 的區間會包含母體平均身高", "母體平均身高位於此區間的機率為 95%"], "a": [2], "multi": false}, {"id": "c8-1", "lid": 8, "src": "課後測驗・第八週", "q": "當 H0 為「非」卻未能拒絕它的機率稱為：", "o": ["α", "1−α", "β", "1−β"], "a": [2], "multi": false}, {"id": "c8-2", "lid": 8, "src": "課後測驗・第八週", "q": "α=.05，以 z 檢定檢驗 H0：μ≤100、H1：μ>100，拒絕區在哪裡？", "o": ["右尾", "左尾", "左右兩端", "無法判定"], "a": [0], "multi": false}, {"id": "c8-3", "lid": 8, "src": "課後測驗・第八週", "q": "燈泡公司宣稱平均壽命 1,000 小時，研究者懷疑實際比較短（σ=80）。應設定的假設？", "o": ["H0：μ=1000，H1：μ=1000", "H0：μ≥80，H1：μ<80", "H0：μ≤1000，H1：μ>1000", "H0：μ≥1000，H1：μ<1000"], "a": [3], "multi": false}, {"id": "c8-4", "lid": 8, "src": "課後測驗・第八週", "q": "飲料宣稱平均 600 mL（σ=12）。抽 36 瓶平均 594 mL，α=.05，是否拒絕 H0：μ=600？", "o": ["z=−2.5，拒絕 H0", "z=−3.0，拒絕 H0", "z=−2.5，不拒絕 H0", "z=−1.5，不拒絕 H0"], "a": [1], "multi": false}, {"id": "c8-5", "lid": 8, "src": "作業四 第 1 題", "q": "假設檢定與估計都能回答研究問題。它們各提供什麼樣的答案？", "o": ["都回答是否有效果", "都回答效果有多大", "假設檢定回答是否有任何效果；估計回答效果有多大", "假設檢定回答效果有多大；估計回答是否有任何效果"], "a": [2], "multi": false}, {"id": "c8-6", "lid": 8, "src": "作業四 第 2 題", "q": "下列哪一項準確描述點估計與區間估計？", "o": ["兩者精準度相同", "兩者信心水準相同", "點估計有較大的信心水準，區間估計較精準", "點估計較精準，區間估計有較大的信心水準"], "a": [3], "multi": false}, {"id": "c8-7", "lid": 8, "src": "作業四 第 3 題", "q": "下列哪一項準確描述假設檢定？", "o": ["描述性統計，描述一個樣本", "描述性統計，描述一個母體", "推論性統計，從樣本推論母體", "推論性統計，從母體推論樣本"], "a": [2], "multi": false}, {"id": "c8-8", "lid": 8, "src": "作業四 第 4 題", "q": "某治療完全沒有效果，但仍抽到極端的樣本均值（T.S. 落在 R.R. 內）。你可能做出的結論是？", "o": ["拒絕 H0，並導致第一型錯誤", "正確地拒絕 H0", "不拒絕 H0，並導致第二型錯誤", "正確地不拒絕 H0"], "a": [0], "multi": false}, {"id": "c8-9", "lid": 8, "src": "作業四 第 5 題", "q": "哪一種組合會增加拒絕虛無假設的機率？", "o": ["大的標準誤和大的 α", "大的標準誤和小的 α", "小的標準誤和大的 α", "小的標準誤和小的 α"], "a": [2], "multi": false}, {"id": "c8-10", "lid": 8, "src": "作業四 第 6 題", "q": "哪一種組合犯第一型錯誤的風險最小？", "o": ["α=.05、n=20、σ=10", "α=.05、n=20、σ=20", "α=.05、n=100、σ=10", "以上三個犯第一型錯誤的風險一樣"], "a": [3], "multi": false}, {"id": "c8-11", "lid": 8, "src": "作業四 第 7 題", "q": "假設檢定中出現極端的 z 值（例如 z=−3 或 +4），則？", "o": ["可能會落在拒絕區內", "意味著可能應該拒絕虛無假設", "是效果統計上顯著的有力證據", "所有選項均正確"], "a": [3], "multi": false}, {"id": "c8-12", "lid": 8, "src": "作業四 第 8 題", "q": "何時會有犯第二型錯誤的風險？", "o": ["每當 H0 被拒絕時", "每當 H1 被拒絕時", "每當檢定結論是「不拒絕 H0」時", "第二型錯誤的風險獨立於檢定結論"], "a": [2], "multi": false}, {"id": "c8-13", "lid": 8, "src": "作業四 第 9 題", "q": "評估 H0：μ=80。哪一種組合最可能拒絕 H0？", "o": ["M=85、σ=10", "M=85、σ=20", "M=95、σ=10", "M=95、σ=20"], "a": [2], "multi": false}, {"id": "c8-14", "lid": 8, "src": "作業四 第 10 題", "q": "從 μ=80 的母體抽樣評估治療效果。哪一種組合最可能拒絕 H0：μ=80？", "o": ["樣本平均接近 80、α=.05", "樣本平均接近 80、α=.01", "樣本平均離 80 很遠、α=.05", "樣本平均離 80 很遠、α=.01"], "a": [2], "multi": false}, {"id": "c8-15", "lid": 8, "src": "作業四 第 11 題", "q": "預期新治療會「增加」母體平均數。單尾檢定得到 z=+1.85。正確的結論是？", "o": ["α=.05 時拒絕 H0，α=.01 時不拒絕", "α=.05 或 .01 都拒絕", "α=.05 或 .01 都不拒絕", "資訊不足"], "a": [0], "multi": false}, {"id": "c8-16", "lid": 8, "src": "作業四 第 12 題", "q": "n=16 的樣本，建構 μ 的 80% 信賴區間要用哪個 z？", "o": ["z=0", "z=±2.330", "z=±1.960", "z=±1.280"], "a": [3], "multi": false}, {"id": "c8-17", "lid": 8, "src": "作業四 第 13 題", "q": "樣本均值 M=53。用此樣本估計母體均值，點估計等於？", "o": ["不知道 n，無法回答", "不知道 s，無法回答", "沒有 n 和 s，無法回答", "母體均值 =53"], "a": [3], "multi": false}, {"id": "c8-18", "lid": 8, "src": "作業四 第 14 題", "q": "n=25、M=45、SS=2400，以樣本標準差當 σ 的點估計，95% 信賴區間的寬度是？", "o": ["1.960", "2(1.960)", "2(2)(1.960)", "2(10)(1.960)"], "a": [2], "multi": false}, {"id": "c8-19", "lid": 8, "src": "作業四 第 15 題", "q": "n=4、M=40、s2=16，以樣本標準差當 σ 的點估計。μ 的 90% 信賴區間為？", "o": ["μ=40±1.645(4)", "μ=40±1.285(4)", "μ=40±1.645(2)", "μ=40±1.285(2)"], "a": [2], "multi": false}, {"id": "c8-20", "lid": 8, "src": "作業四 第 16 題", "q": "樣本大小不變，哪一種組合產生「最寬」的 90% 信賴區間？", "o": ["M=3、σ2=5", "M=5、σ2=10", "M=5、σ2=15", "M=3、σ2=20"], "a": [3], "multi": false}, {"id": "c8-21", "lid": 8, "src": "作業四 第 17 題", "q": "其他因素不變，樣本數增加時，標準誤與信賴區間寬度如何變化？", "o": ["標準誤增加，寬度增加", "標準誤增加，寬度減小", "標準誤減少，寬度增加", "標準誤減少，寬度減小"], "a": [3], "multi": false}, {"id": "c8-22", "lid": 8, "src": "作業四 第 18 題", "q": "其他因素不變，哪一個會產生最寬的信賴區間？", "o": ["n=4 的 80% 信賴區間", "n=25 的 80% 信賴區間", "n=4 的 90% 信賴區間", "n=25 的 90% 信賴區間"], "a": [2], "multi": false}, {"id": "c8-23", "lid": 8, "src": "作業四 第 19 題（是非）", "q": "母體均值的區間估計，精準度隨區間寬度加大而提高。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c8-24", "lid": 8, "src": "作業四 第 20 題（是非）", "q": "估計的目的是確定一種關係或治療效果是否存在。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c8-25", "lid": 8, "src": "作業四 第 21 題（是非）", "q": "即使資料來自於樣本，虛無假設仍是從母體的角度來設立。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c8-26", "lid": 8, "src": "作業四 第 22 題（是非）", "q": "在決定拒絕虛無假設後，就會有犯第二型錯誤的風險。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c8-27", "lid": 8, "src": "作業四 第 23 題（是非）", "q": "第一型錯誤發生在：治療實際上有效果，但效果不夠大到足以拒絕虛無假設。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c9-0", "lid": 9, "src": "課後測驗・第九週", "q": "檢定母體平均數時，z 檢定與 t 檢定的根本差異是？", "o": ["只有 z 檢定假設母體為常態", "z 檢定是雙尾，t 檢定是單尾", "只有 t 檢定在樣本數增加時更有檢定力", "只有 z 檢定需要已知母體變異數"], "a": [3], "multi": false}, {"id": "c9-1", "lid": 9, "src": "課後測驗・第九週", "q": "關於 t 分配，下列何者正確？", "o": ["t 分配的平均數隨自由度增加而上升", "t 分配的平均數永遠為 0", "t 分配的形狀不會隨自由度改變", "自由度增加時，t 分配比標準常態更分散"], "a": [1], "multi": false}, {"id": "c9-2", "lid": 9, "src": "課後測驗・第九週", "q": "自由度 5 時，t(5)=2.015 的百分等級為何？", "o": ["第 5 百分位", "第 95 百分位", "第 10 百分位", "第 90 百分位"], "a": [1], "multi": false}, {"id": "c9-3", "lid": 9, "src": "課後測驗・第九週", "q": "5 位學生平均 70、s=3.16，檢定是否不同於 70（雙尾 α=.05，σ 未知）。", "o": ["t=2.776，不拒絕 H0", "t=2.776，拒絕 H0", "t=0，不拒絕 H0", "t=0，拒絕 H0"], "a": [2], "multi": false}, {"id": "c9-4", "lid": 9, "src": "作業五 第 1 題", "q": "n=4、SS=48。樣本平均數估計的標準誤為何？", "o": ["1", "2", "4", "16"], "a": [1], "multi": false}, {"id": "c9-5", "lid": 9, "src": "作業五 第 2 題", "q": "哪一組樣本最有可能產生統計顯著的 t 檢定結果？", "o": ["大樣本數和小樣本變異數", "大樣本數和大樣本變異數", "小樣本數和小樣本變異數", "小樣本數和大樣本變異數"], "a": [0], "multi": false}, {"id": "c9-6", "lid": 9, "src": "作業五 第 3 題", "q": "其他因素不變，增加樣本數的影響是？", "o": ["增加標準誤，增加拒絕 H0 的可能", "增加標準誤，減少拒絕 H0 的可能", "減少標準誤，增加拒絕 H0 的可能", "減少標準誤，減少拒絕 H0 的可能"], "a": [2], "multi": false}, {"id": "c9-7", "lid": 9, "src": "作業五 第 4 題", "q": "檢定兒童血液平均尼古丁量是否大於 80（s2=20）。哪一組樣本最可能得到「超過 80」的結論？", "o": ["M=85、n=25", "M=85、n=100", "M=90、n=25", "M=90、n=100"], "a": [3], "multi": false}, {"id": "c9-8", "lid": 9, "src": "作業五 第 5 題", "q": "雙尾 t 檢定，n=9、α=.05，拒絕區的臨界值為？", "o": ["t=±1.860", "t=±1.833", "t=±2.306", "t=±2.262"], "a": [2], "multi": false}, {"id": "c9-9", "lid": 9, "src": "作業五 第 6 題", "q": "檢定結果：t(8)=2.25，p>.05。統計決策應為？", "o": ["拒絕 H0，樣本 n=8", "拒絕 H0，樣本 n=9", "不拒絕 H0，樣本 n=8", "不拒絕 H0，樣本 n=9"], "a": [3], "multi": false}, {"id": "c9-10", "lid": 9, "src": "作業五 第 7 題", "q": "新治療只有很小的療效，卻出現統計顯著的結果，最可能是什麼情況？", "o": ["樣本數大、樣本變異數很小", "樣本數和變異數都大", "樣本數小、變異數大", "樣本數和變異數都小"], "a": [0], "multi": false}, {"id": "c9-11", "lid": 9, "src": "作業五 第 8 題（是非）", "q": "隨著樣本數增加，估計的標準誤也會增加。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c9-12", "lid": 9, "src": "作業五 第 9 題（是非）", "q": "點估計的標準誤越大，拒絕虛無假設的可能性就越大。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c9-13", "lid": 9, "src": "作業五 第 10 題（是非）", "q": "其他因素不變，樣本數越大，拒絕虛無假設的可能性越大。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c9-14", "lid": 9, "src": "作業五 第 11 題（是非）", "q": "α=.05 的雙尾 t 檢定，臨界值永遠不會小於 ±1.96。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c9-15", "lid": 9, "src": "作業五 第 12 題（是非）", "q": "α=.05 的右尾 t 檢定，n=9，臨界值 =1.860。", "o": ["是", "否"], "a": [0], "multi": false}, {"id": "c9-16", "lid": 9, "src": "作業五 第 13 題（是非）", "q": "樣本變異數的值增加時，新療法具統計顯著的可能性會越來越大。", "o": ["是", "否"], "a": [1], "multi": false}, {"id": "c10-0", "lid": 10, "src": "課後測驗・第十週", "q": "H0 成立（兩組母體平均數相等）時，樣本中看到的兩個平均數差異主要是因為？", "o": ["自由度", "抽樣過程中的隨機誤差", "抽樣分配的形狀", "統計假設的設定錯誤"], "a": [1], "multi": false}, {"id": "c10-1", "lid": 10, "src": "課後測驗・第十週", "q": "10 位幼兒入學時與幼兒園結束時各測一次數學能力，想知道是否進步，要用哪種檢定？", "o": ["相依樣本 t 檢定", "獨立樣本 t 檢定", "z 檢定", "以上皆非"], "a": [0], "multi": false}, {"id": "c10-2", "lid": 10, "src": "課後測驗・第十週", "q": "15 位女生與 25 位男生，進行獨立樣本 t 檢定，自由度為？", "o": ["15", "25", "38", "40"], "a": [2], "multi": false}, {"id": "c10-3", "lid": 10, "src": "課後測驗・第十週", "q": "9 位受試者冥想前後的睡眠品質：平均差異 10 分，差異的變異數 36。相依樣本 t 值與 df？", "o": ["t=5，df=16", "t=0.83，df=16", "t=5，df=8", "t=0.83，df=8"], "a": [2], "multi": false}, {"id": "c10-4", "lid": 10, "src": "考題範例・統計操作技能 2", "q": "比較兩組學生的數學成績，假設兩組變異數相等，哪一行 R 語法可進行獨立樣本 t 檢定？", "o": ["t.test(data$math, data$group, paired = TRUE, var.equal = TRUE)", "t.test(data$math, data$group, var.equal = TRUE)", "t.test(group_A - group_B)", "t.test(data$math, data$group)"], "a": [1], "multi": false}, {"id": "c10-5", "lid": 10, "src": "作業六 第 1 題", "q": "兩個獨立樣本：n1=8、SS1=21；n2=8、SS2=35。合併變異數是多少？", "o": ["28", "56", "56/16", "56/14"], "a": [3], "multi": false}, {"id": "c10-6", "lid": 10, "src": "作業六 第 2 題", "q": "兩個獨立樣本各 n=12，雙尾 t 檢定 α=.05，臨界值為？", "o": ["t=±2.228", "t=±2.201", "t=±2.074", "t=±2.069"], "a": [2], "multi": false}, {"id": "c10-7", "lid": 10, "src": "作業六 第 3 題", "q": "兩個獨立樣本各 n=12，t=2.08。下列雙尾檢定的結果何者正確？", "o": ["α=.05 時拒絕，α=.01 時不拒絕", "α=.05 或 .01 都拒絕", "α=.05 或 .01 都不拒絕", "資訊不足"], "a": [0], "multi": false}, {"id": "c10-8", "lid": 10, "src": "作業六 第 4 題", "q": "15 人接受教學前後各測一次，成對樣本 t 檢定 α=.05（雙尾）的臨界值為？", "o": ["t=±2.228", "t=±2.145", "t=±2.131", "t=±2.048"], "a": [1], "multi": false}, {"id": "c10-9", "lid": 10, "src": "作業六 第 5 題", "q": "平均數差異為 3，哪一個條件的 t 統計量最大？", "o": ["兩樣本 n=10，合併變異數 15", "兩樣本 n=20，合併變異數 15", "兩樣本 n=30，合併變異數 15", "t 值都相同"], "a": [2], "multi": false}, {"id": "c10-10", "lid": 10, "src": "作業六 第 6 題", "q": "兩樣本各 15 人，哪一個條件讓平均數差異最顯著？", "o": ["差異 5、s2 皆為 5", "差異 5、s2 皆為 10", "差異 10、s2 皆為 5", "差異 10、s2 皆為 10"], "a": [2], "multi": false}, {"id": "c10-11", "lid": 10, "src": "作業六 第 7 題", "q": "從同一母體抽出兩個樣本各 n=10，s2 分別為 40 和 50。若虛無假設為真，兩樣本平均數差異最有可能是多少？", "o": ["90 分", "3 分", "45 分", "資訊不足"], "a": [1], "multi": false}], "r": [{"id": "l1-0", "lid": 1, "q": "第一次使用 haven 套件讀 SPSS 檔：把三行指令排成正確順序。"}, {"id": "l1-1", "lid": 1, "q": "讀完資料後，先看前六列長什麼樣子。"}, {"id": "l2-0", "lid": 2, "q": "mom_hs 是「媽媽有無高中學歷」（0／1）。把它轉成類別變項。"}, {"id": "l2-1", "lid": 2, "q": "看整份資料的摘要（最小值、四分位數、中位數、平均數、最大值）。"}, {"id": "l3-0", "lid": 3, "q": "用 ggplot2 畫 kid_score（連續變項）的直方圖，每根柱子涵蓋 5 分。"}, {"id": "l3-1", "lid": 3, "q": "把直方圖改成每根柱子涵蓋 10 分。"}, {"id": "l3-2", "lid": 3, "q": "mom_hs 是類別變項。先做次數分配表存成 tab，再畫基本的圓餅圖。"}, {"id": "l3-3", "lid": 3, "q": "用 dplyr 算出 mom_hs 每組的人數 n 和百分比 percent，存成 mom_hs_summary。"}, {"id": "l3-4", "lid": 3, "q": "用 ggplot2 畫 mom_hs 的圓餅圖（資料用上一題的 mom_hs_summary）。"}, {"id": "l3-5", "lid": 3, "q": "用 ggplot2 畫 mom_hs 各組人數的長條圖（資料用 mom_hs_summary）。"}, {"id": "l4-0", "lid": 4, "q": "看小孩認知測驗分數的摘要。"}, {"id": "l4-1", "lid": 4, "q": "算出 kid_score 的標準差。"}, {"id": "l4-2", "lid": 4, "q": "算出 kid_score 的四分位距 IQR。"}, {"id": "l4-3", "lid": 4, "q": "用 psych 套件一次算出平均數、標準差、中位數、偏態、峰態：把兩行排好。"}, {"id": "l5-0", "lid": 5, "q": "把 kid_score 轉成 z 分數，存成新欄位 ks.dat$z。"}, {"id": "l5-1", "lid": 5, "q": "Lab 03 要回報 z 分數的標準差（取到小數第 2 位）。"}, {"id": "l5-2", "lid": 5, "q": "標準常態分佈中，z=1.00 左側的面積是多少？"}, {"id": "l5-3", "lid": 5, "q": "要進前 5%，z 至少要多少？（左側面積 0.95）"}, {"id": "l6-0", "lid": 6, "q": "先畫散佈圖：x 軸媽媽智商、y 軸小孩認知測驗分數。"}, {"id": "l6-1", "lid": 6, "q": "計算皮爾森相關係數，並同時做顯著性檢定。"}, {"id": "l6-2", "lid": 6, "q": "如果只想要 r 的數值、不做檢定呢？"}, {"id": "l7-0", "lid": 7, "q": "μ=50、σ=10、n=100，樣本平均數的標準誤是多少？"}, {"id": "l7-1", "lid": 7, "q": "μ=70、σ=12、n=16，求 P(M<76)。"}, {"id": "l7-2", "lid": 7, "q": "μ=60、σ=20、n=4，求 P(M>90)。"}, {"id": "l8-0", "lid": 8, "q": "大豆例題：算出檢定統計值 z。"}, {"id": "l8-1", "lid": 8, "q": "接著算右尾 p 值。"}, {"id": "l8-2", "lid": 8, "q": "快遞例題：算出 95% 信賴區間的下限與上限。"}, {"id": "l8-3", "lid": 8, "q": "80% 信賴區間要用哪個 z？（左右各留 10%）"}, {"id": "l9-0", "lid": 9, "q": "t(5)=2.015 是 t 表中右尾 .05 的值。用 R 確認：左側面積 0.95、df=5 的 t 值。"}, {"id": "l9-1", "lid": 9, "q": "檢定小孩認知測驗分數是否與全球同年齡的 80 分不同（σ 未知）。"}, {"id": "l10-0", "lid": 10, "q": "先做 Levene 變異數同質檢定（依變項 ~ 自變項，以平均數為中心）。"}, {"id": "l10-1", "lid": 10, "q": "Levene 顯著（變異數異質）。做獨立樣本 t 檢定（使用預設）。"}, {"id": "l10-2", "lid": 10, "q": "如果 Levene 不顯著（變異數同質），t 檢定要怎麼改？"}, {"id": "l10-3", "lid": 10, "q": "PTSD 前後測（寬格式資料）：做成對樣本 t 檢定。"}], "figs": {"pop": "取樣誤差：統計值 M 和參數 μ 差多少？", "assign": "隨機分配 vs 自願參加", "hist": "把原始分數倒進次數分配表", "trans": "變異數怎麼算？加常數、乘常數會怎樣？", "spread": "一個極端值，平均數、中位數、眾數誰會動？", "box": "偏態與盒鬚圖：中位數靠近 Q1 代表什麼？", "kurt": "峰度：高狹峰、中峰、低闊峰", "z": "z 分數與曲線下面積", "cor": "r = Cov / (s_X · sY)：散佈圖與相關係數", "se": "標準誤 σ/n：抽樣分佈有多窄？", "clt": "中央極限定理模擬器", "ciw": "信賴區間 ȳ±z·σ/n：寬度由誰決定？", "ci": "信賴區間的「95%」是什麼意思？", "reject": "z 檢定：檢定統計值有沒有落在拒絕區？", "power": "α、β 與檢定力 1−β", "t": "t=(ȳ−μ0)/(s/n)：三個變數怎麼影響 t？", "tz": "t 分佈 vs 標準常態分佈", "two": "獨立樣本 t 檢定：合併變異數 sp2", "paired": "相依樣本 t 檢定：只看差異分數 D"}};
+</script>
+<script>
+{
+/* =====================================================================
+   初等應用統計・教師儀表板
+   資料來源：學生在學習網頁 #data 頁下載的「行為紀錄 CSV」或「學習紀錄 JSON」，
+   或研究者合併後的 CSV。可以一次選很多個檔案，重複的事件會自動去除。
+   所有計算都在這個瀏覽器裡完成，資料不會上傳到任何地方。
+
+   之後接後端：把 BACKEND.url 填上（或改寫 BACKEND.load），頁面打開時會自動向後端拿資料。
+   後端只要回傳和 CSV 一樣欄位的事件陣列
+   （event_id, learner, session, device, ts, ms, page, lesson, tab, code, action, item, correct, attempt, detail, n），
+   交給 ingestRows() 就好，下面所有圖表都不用改。
+   ===================================================================== */
+const BACKEND={url:'',async load(){const r=await fetch(this.url,{credentials:'include'});if(!r.ok)throw new Error(r.status);ingestRows(await r.json(),'後端');}};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(x,d=0)=>x==null||!isFinite(x)?'—':(100*x).toFixed(d)+'%';
+const num=x=>x==null||!isFinite(x)?'—':Math.round(x).toLocaleString('zh-TW');
+const DAY=864e5,LET='ABCDE';
+const CODE={NV:'導覽',RC:'閱讀原理',EX:'看例題',AN:'動畫',RR:'R 答對',RW:'R 答錯',QR:'測驗答對',QW:'測驗答錯',HT:'看提示',HM:'提示互動',TL:'工具',FD:'公式與決策',RV:'複習'};
+const CODES=Object.keys(CODE);
+const MODC=['','var(--m1)','var(--m2)','var(--m3)','var(--m4)'];
+const LS=META.lessons,LID=id=>LS.find(l=>l.id===id);
+const QM=Object.fromEntries(META.quiz.map(q=>[q.id,q])),RM_=Object.fromEntries(META.r.map(r=>[r.id,r]));
+const lchip=id=>{const l=LID(+id);return l?`<span class="lchip"><i style="background:${MODC[l.m]}"></i>L${l.id} ${esc(l.short)}</span>`:'—'};
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+/* 循序色階（藍色，單一色相由淺到深）；深色模式反過來，數值大的比較亮 */
+const RAMP=['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#257de0','#2370cd','#1b64be','#1757ac','#0f4a96','#0e3d7e'];
+const seq=t=>{if(t==null||!isFinite(t)||t<=0)return null;const r=dark()?[...RAMP].reverse():RAMP;return r[Math.min(r.length-1,Math.floor(t*(r.length-1)+.5))]};
+const inkOn=hex=>{if(!hex)return'';const v=parseInt(hex.slice(1),16),L=(.2126*((v>>16)&255)+.7152*((v>>8)&255)+.0722*(v&255))/255;return L>.6?'#0b0b0b':'#ffffff'};
+const cell=(t,txt,tip)=>{const c=seq(t);return`<td class="c" style="${c?`background:${c};color:${inkOn(c)}`:'color:var(--mut)'}" ${tip?`data-tip="${esc(tip)}"`:''}>${txt}</td>`};
+const SLOT=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'],SLOTDK=[false,false,false,true,false];
+
+/* ---------------- 讀檔 ---------------- */
+const D={ev:[],ids:new Set(),files:[],noCode:[]};
+function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')rows.push(row);row=[]}else f+=c}
+  if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
+const stem=n=>n.replace(/\.(csv|json)$/i,'').replace(/^初等應用統計-(行為紀錄|學習紀錄)-/,'').replace(/-\d{8}$/,'');
+function tzOf(ts){const m=/([+-])(\d\d):(\d\d)$/.exec(ts||'');return m?(m[1]==='-'?-1:1)*(+m[2]*60+ +m[3]):480}
+function addEvent(o,fname){if(!o.id||!isFinite(o.ms)||D.ids.has(o.id))return 0;
+  if(!o.learner){o.learner=stem(fname);if(!D.noCode.includes(fname))D.noCode.push(fname)}
+  D.ids.add(o.id);D.ev.push(o);return 1}
+const mk=(id,learner,sid,dev,ms,tz,page,lesson,tab,code,action,item,correct,attempt,detail,n)=>({id:String(id),learner:String(learner||''),sid:String(sid||''),dev:dev||'',ms:+ms,tz:tz==null||tz===''?480:+tz,page:page||'',lesson:lesson===''||lesson==null?null:+lesson,tab:tab||'',code:code||'',action:action||'',item:item==null?'':String(item),correct:correct===''||correct==null?null:+correct,attempt:attempt===''||attempt==null?null:+attempt,detail:detail==null?'':String(detail),n:+n||1});
+/* 後端或其他程式給的物件陣列（欄位名稱同 CSV） */
+function ingestRows(rows,fname){let k=0;rows.forEach(r=>{k+=addEvent(mk(r.event_id,r.learner,r.session,r.device,r.ms,tzOf(r.ts),r.page,r.lesson,r.tab,r.code,r.action,r.item,r.correct,r.attempt,r.detail,r.n),fname)});D.files.push({name:fname,n:rows.length,added:k});finish()}
+function ingestText(text,fname){let added=0,n=0;
+  if(/\.json$/i.test(fname)||/^\s*\{/.test(text)){const o=JSON.parse(text),ev=o&&o.ev;if(!ev||!Array.isArray(ev.items))throw new Error('檔案裡沒有學習行為紀錄');
+    const F=ev.fields||['id','ms','tz','sid','dev','learner','page','lesson','tab','code','action','item','correct','attempt','detail','n'],g=(x,k)=>{const j=F.indexOf(k);return j<0?'':x[j]};
+    ev.items.forEach(x=>{n++;added+=addEvent(mk(g(x,'id'),g(x,'learner')||ev.learner,g(x,'sid'),g(x,'dev'),g(x,'ms'),g(x,'tz'),g(x,'page'),g(x,'lesson'),g(x,'tab'),g(x,'code'),g(x,'action'),g(x,'item'),g(x,'correct'),g(x,'attempt'),g(x,'detail'),g(x,'n')),fname)})}
+  else{const rows=parseCSV(text),h=rows[0]||[],ix=k=>h.indexOf(k);if(ix('event_id')<0||ix('code')<0)throw new Error('不是行為紀錄 CSV');
+    const g=(r,k)=>{const j=ix(k);return j<0?'':r[j]};
+    rows.slice(1).forEach(r=>{n++;added+=addEvent(mk(g(r,'event_id'),g(r,'learner'),g(r,'session'),g(r,'device'),g(r,'ms'),tzOf(g(r,'ts')),g(r,'page'),g(r,'lesson'),g(r,'tab'),g(r,'code'),g(r,'action'),g(r,'item'),g(r,'correct'),g(r,'attempt'),g(r,'detail'),g(r,'n')),fname)})}
+  D.files.push({name:fname,n,added})}
+async function ingestFiles(files){const bad=[];
+  for(const f of files){try{ingestText(await f.text(),f.name)}catch(e){bad.push(`${f.name}（${e.message||'無法讀取'}）`)}}
+  finish(bad)}
+let BAD=[];
+/* 讀完：排序、切 session、估計每個事件的學習時間、算自動分組 */
+function finish(bad){if(bad)BAD=bad;
+  D.ev.sort((a,b)=>a.learner<b.learner?-1:a.learner>b.learner?1:a.ms-b.ms);
+  const S=new Map();D.ev.forEach(e=>{const k=e.learner+'|'+e.sid;(S.get(k)||S.set(k,[]).get(k)).push(e)});
+  /* 學習時間：同一個 session 裡，到下一個事件的間隔（最多算 5 分鐘）；切到別的 App 期間不算 */
+  S.forEach(a=>{a.forEach((e,i)=>{const nx=a[i+1];e.dur=e.action==='page_hidden'?0:nx?Math.min(nx.ms-e.ms,3e5)/6e4:.5})});
+  D.ev.forEach(e=>{const t=new Date(e.ms+e.tz*6e4);e.day=t.toISOString().slice(0,10);e.wd=(t.getUTCDay()+6)%7;e.hr=t.getUTCHours()});
+  D.sess=S;D.first=D.ev.reduce((m,e)=>Math.min(m,e.ms),Infinity);D.last=D.ev.reduce((m,e)=>Math.max(m,e.ms),0);
+  autoGroups();render()}
+
+/* ---------------- 分組 ---------------- */
+let CUSTOM=null;const GRP=new Map();
+function autoGroups(){GRP.clear();if(CUSTOM){CUSTOM.forEach((g,l)=>GRP.set(l,g));return}
+  const acc=new Map();D.ev.forEach(e=>{if(e.action==='quiz_answer'&&e.attempt===1){const a=acc.get(e.learner)||[0,0];a[0]+=e.correct?1:0;a[1]++;acc.set(e.learner,a)}});
+  const ok=[...acc].filter(([,a])=>a[1]>=8).map(([l,a])=>[l,a[0]/a[1]]);if(ok.length<4)return;
+  const v=ok.map(x=>x[1]).sort((a,b)=>a-b),med=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;
+  ok.forEach(([l,r])=>GRP.set(l,r>=med?'高分組':'低分組'))}
+const groups=()=>[...new Set(GRP.values())].sort();
+
+/* ---------------- 篩選 ---------------- */
+const FILT={range:'all',from:'',to:'',group:'all',lesson:0};
+function window_(){if(FILT.range==='7')return[D.last-7*DAY,D.last];if(FILT.range==='30')return[D.last-30*DAY,D.last];
+  if(FILT.range==='custom'){const a=FILT.from?Date.parse(FILT.from+'T00:00:00+08:00'):-Infinity,b=FILT.to?Date.parse(FILT.to+'T23:59:59+08:00'):Infinity;return[a,b]}return[-Infinity,Infinity]}
+const inGroup=(l,g=FILT.group)=>g==='all'||GRP.get(l)===g;
+function filtered(g=FILT.group){const[a,b]=window_();return D.ev.filter(e=>e.ms>=a&&e.ms<=b&&inGroup(e.learner,g))}
+const byLesson=ev=>FILT.lesson?ev.filter(e=>e.lesson===FILT.lesson):ev;
+const sessionsOf=ev=>{const m=new Map();ev.forEach(e=>{const k=e.learner+'|'+e.sid;(m.get(k)||m.set(k,[]).get(k)).push(e)});return m};
+
+/* ---------------- 共用計算 ---------------- */
+function learnerStats(ev){const M=new Map(),G=l=>M.get(l)||M.set(l,{l,last:0,sess:new Set(),min:0,lessons:new Set(),first:[0,0],items:new Set(),hint:0,wrong:0,rdone:new Set(),days:new Map(),codes:{},afterW:[0,0],lessonFirst:new Map()}).get(l);
+  ev.forEach(e=>{const s=G(e.learner);s.last=Math.max(s.last,e.ms);s.sess.add(e.sid);s.min+=e.dur;s.days.set(e.day,(s.days.get(e.day)||0)+e.dur);s.codes[e.code]=(s.codes[e.code]||0)+1;
+    if(e.lesson&&e.page==='lesson')s.lessons.add(e.lesson);
+    if(e.action==='quiz_answer'){s.items.add(e.item);if(e.attempt===1){s.first[1]++;if(e.correct)s.first[0]++}if(!e.correct)s.wrong++}
+    if(e.code==='HT')s.hint++;if(e.code==='RR')s.rdone.add(e.item)});
+  /* 答錯後直接再作答（沒有看提示、沒有回去看內容）的比例 */
+  sessionsOf(ev).forEach(a=>{const b=a.filter(e=>e.code!=='SY');b.forEach((e,i)=>{if(e.code!=='QW')return;const s=M.get(e.learner),nx=b[i+1];s.afterW[1]++;if(nx&&nx.action==='quiz_answer'&&nx.item===e.item)s.afterW[0]++})});
+  pathRows(ev).forEach(p=>{const s=M.get(p.l);s.lessonFirst.set(p.lid,p.cat)});
+  const ref=D.last;
+  M.forEach(s=>{s.acc=s.first[1]?s.first[0]/s.first[1]:null;s.idle=(ref-s.last)/DAY;s.flags=[];
+    if(s.idle>=7)s.flags.push(['warn',`${Math.floor(s.idle)} 天沒有學習`]);
+    if(s.first[1]>=10&&s.acc<.5)s.flags.push(['crit','第一次答對率偏低']);
+    if(s.afterW[1]>=10&&s.afterW[0]/s.afterW[1]>=.7)s.flags.push(['serious','答錯常直接再猜']);
+    const lf=[...s.lessonFirst.values()];if(lf.length>=3&&lf.filter(c=>c===3).length/lf.length>=.6)s.flags.push(['warn','常沒看內容就作答'])});
+  return M}
+/* 每位學生在每一課「第一次在測驗分頁作答」之前，有沒有看過原理、操作過動畫 */
+const PATH=['原理＋動畫','只有原理','只有動畫','都沒有'];
+function pathRows(ev){const out=[],seen=new Map();
+  ev.forEach(e=>{if(!e.lesson)return;const k=e.learner+'|'+e.lesson;let s=seen.get(k);if(!s){s={rc:false,an:false,done:false,acc:[0,0]};seen.set(k,s)}
+    if(s.done){if(e.action==='quiz_answer'&&e.page==='lesson'&&e.attempt===1){s.acc[1]++;if(e.correct)s.acc[0]++}return}
+    if(e.code==='RC')s.rc=true;if(e.code==='AN')s.an=true;
+    if(e.action==='quiz_answer'&&e.page==='lesson'){s.done=true;s.cat=s.rc&&s.an?0:s.rc?1:s.an?2:3;if(e.attempt===1){s.acc[1]++;if(e.correct)s.acc[0]++}}});
+  seen.forEach((s,k)=>{if(s.done){const[l,lid]=k.split('|');out.push({l,lid:+lid,cat:s.cat,acc:s.acc})}});return out}
+/* 答錯之後的下一個行為 */
+const NEXT=['直接再作答','看提示','回去看內容','查表或公式','換題或離開'];
+function afterWrong(ev,wrongCode,ansAction){const c=[0,0,0,0,0];
+  sessionsOf(ev).forEach(a=>{const b=a.filter(e=>e.code!=='SY');b.forEach((e,i)=>{if(e.code!==wrongCode)return;const nx=b[i+1];let k=4;
+    if(nx){if(nx.action===ansAction&&nx.item===e.item)k=0;else if(nx.code==='HT'||nx.code==='HM')k=1;else if(['RC','EX','AN'].includes(nx.code))k=2;else if(nx.code==='TL'||nx.code==='FD')k=3}c[k]++})});return c}
+/* 再作答時的答對率：中間有沒有看提示 */
+function hintEffect(ev){const r={hint:[0,0],none:[0,0]};
+  sessionsOf(ev).forEach(a=>{const lastWrong=new Map();a.forEach(e=>{
+    if(e.action==='quiz_answer'){const w=lastWrong.get(e.item);if(w&&e.attempt>1){const b=w.h?r.hint:r.none;b[1]++;if(e.correct)b[0]++}lastWrong.set(e.item,e.correct?null:{h:false})}
+    else if((e.code==='HT'||e.code==='HM')&&lastWrong.get(e.item))lastWrong.get(e.item).h=true})});return r}
+/* 滯後序列分析：lag 1 轉移次數與調整後殘差 */
+function lsa(ev,collapse){const f={};CODES.forEach(a=>{f[a]={};CODES.forEach(b=>f[a][b]=0)});let N=0;
+  sessionsOf(ev).forEach(a=>{let s=a.map(e=>e.code).filter(c=>CODE[c]);if(collapse)s=s.filter((c,i)=>!i||c!==s[i-1]);for(let i=1;i<s.length;i++){f[s[i-1]][s[i]]++;N++}});
+  const r={},k={};CODES.forEach(a=>{r[a]=0;k[a]=0});CODES.forEach(a=>CODES.forEach(b=>{r[a]+=f[a][b];k[b]+=f[a][b]}));
+  const sig=[];CODES.forEach(a=>CODES.forEach(b=>{if(!N||!r[a]||!k[b])return;const e=r[a]*k[b]/N,z=(f[a][b]-e)/Math.sqrt(e*(1-r[a]/N)*(1-k[b]/N));if(z>1.96&&f[a][b]>=3)sig.push({a,b,f:f[a][b],z})}));
+  return{sig:sig.sort((x,y)=>y.z-x.z),N,r}}
+
+/* ---------------- 小工具：圖例、堆疊長條 ---------------- */
+const legend=names=>`<ul class="legend">${names.map((n,i)=>`<li><i style="background:${SLOT[i]}"></i>${n}</li>`).join('')}</ul>`;
+function stackRow(label,counts,names,sub){const t=counts.reduce((a,b)=>a+b,0);
+  return`<div class="srow"><span>${esc(label)}</span><div class="stack" role="img" aria-label="${esc(label)}：${names.map((n,i)=>`${n} ${pct(t?counts[i]/t:0)}`).join('、')}">${t?counts.map((c,i)=>c?`<i class="${SLOTDK[i]?'dk':''}" style="flex:${c};background:${SLOT[i]}" data-tip="${esc(`${label}<br><b>${names[i]}</b>：${pct(c/t,1)}（${c} 次）`)}">${c/t>=.09?pct(c/t):''}</i>`:'').join(''):'<i style="flex:1;background:var(--paper);color:var(--mut)">沒有資料</i>'}</div><small>${sub!=null?sub:`n=${t}`}</small></div>`}
+const meter=(x,tip)=>`<div class="meter" ${tip?`data-tip="${esc(tip)}"`:''}><span class="tr"><i style="width:${x==null?0:Math.max(0,Math.min(100,100*x))}%"></i></span><b>${pct(x)}</b></div>`;
+const numTable=(head,rows)=>`<details class="num"><summary>看數字</summary><div class="scroll"><table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+const fdate=ms=>{const d=new Date(ms+480*6e4);return`${d.getUTCMonth()+1}/${d.getUTCDate()}`};
+
+/* ---------------- 版面 ---------------- */
+const TABS=[['overview','總覽'],['lessons','課次'],['items','題目'],['paths','學習路線'],['wrong','答錯之後'],['time','學習時間'],['students','學生']];
+const LESSON_TABS=['items','paths','wrong'];
+let TAB=(location.hash.slice(1)||'overview');if(!TABS.some(t=>t[0]===TAB))TAB='overview';
+const app=$('#app');
+function shell(){
+  const gs=groups(),[a,b]=[D.first,D.last];
+  return`<nav class="tabs" aria-label="儀表板分頁"><div class="wrap" style="display:flex;gap:2px">${TABS.map(([k,t])=>`<a href="#${k}" ${k===TAB?'aria-current="page"':''}>${t}</a>`).join('')}</div></nav>
+  <div class="wrap"><div class="filters" role="group" aria-label="篩選">
+   <label>期間 <select class="sel" id="frange"><option value="all">全部（${fdate(a)}–${fdate(b)}）</option><option value="30">最近 30 天</option><option value="7">最近 7 天</option><option value="custom">自訂…</option></select></label>
+   <span id="fcustom" ${FILT.range==='custom'?'':'hidden'}><input class="dt" type="date" id="ffrom" value="${FILT.from}" aria-label="開始日期"> – <input class="dt" type="date" id="fto" value="${FILT.to}" aria-label="結束日期"></span>
+   <label>學生 <select class="sel" id="fgroup"><option value="all">全班</option>${gs.map(g=>`<option ${FILT.group===g?'selected':''}>${esc(g)}</option>`).join('')}</select></label>
+   ${LESSON_TABS.includes(TAB)?`<label>課次 <select class="sel" id="flesson"><option value="0">全部課次</option>${LS.map(l=>`<option value="${l.id}" ${FILT.lesson===l.id?'selected':''}>L${l.id} ${esc(l.short)}</option>`).join('')}</select></label>`:''}
+   <span class="note">${gs.length?(CUSTOM?'分組：自訂分組檔':'分組：依測驗第一次答對率，以中位數分成高、低分組（作答少於 8 題的學生不分組）'):'作答資料不足，還不能分組'}　<button class="btn sm" type="button" id="bgroup">匯入自訂分組</button></span>
+  </div></div><div class="wrap" id="view"></div>
+  <div class="wrap"><footer>資料只在這台電腦的瀏覽器裡處理，沒有上傳到任何地方；重新整理頁面後需要重新匯入。「天沒有學習」以資料中最後一筆紀錄（${fdate(D.last)}）為基準。</footer></div>`}
+function render(){OBS.forEach(o=>o.disconnect());OBS.length=0;
+  document.documentElement.style.setProperty('--hh',$('.top').offsetHeight+'px');
+  $('#srcline').textContent=D.ev.length?`${new Set(D.ev.map(e=>e.learner)).size} 位學生・${num(D.ev.length)} 筆紀錄・${D.files.length} 個檔案`:'';
+  $('#bclear').hidden=!D.ev.length;
+  if(!D.ev.length){app.innerHTML=emptyHTML();bindDrop();return}
+  app.innerHTML=shell();$('#frange').value=FILT.range;
+  const v=$('#view');v.innerHTML=(BAD.length?`<div class="warnbox">無法讀取：${BAD.map(esc).join('、')}</div>`:'')+(D.noCode.length?`<div class="warnbox">有 ${D.noCode.length} 個檔案沒有研究代碼，先用檔名當代碼：${D.noCode.map(esc).join('、')}</div>`:'')+VIEWS[TAB]();
+  bindFilters();AFTER.forEach(f=>f());AFTER=[]}
+let AFTER=[];
+const emptyHTML=()=>`<div class="wrap"><div class="drop" id="drop"><h2>匯入學生的學習行為紀錄</h2>
+  <p class="lede" style="margin:10px auto">把學生交來的檔案拖進來，或按下面的按鈕選擇。一次可以選很多個。</p>
+  <ul><li>學習網頁 #data 頁下載的「行為紀錄 CSV」</li><li>學習網頁 #data 頁下載的「學習紀錄 JSON」</li><li>研究者工具合併好的 CSV</li></ul>
+  <p><button class="btn pri" type="button" onclick="document.getElementById('fin').click()">選擇檔案</button></p>
+  <p class="note">資料只在這台電腦的瀏覽器裡處理，不會上傳。同一位學生交了好幾個檔案（例如手機一份、電腦一份）會自動合併、去除重複。</p></div></div>`;
+
+/* ---------------- 總覽 ---------------- */
+const VIEWS={};
+VIEWS.overview=()=>{const ev=filtered(),M=learnerStats(ev),st=[...M.values()];
+  const mins=st.map(s=>s.min).sort((a,b)=>a-b),med=mins.length?mins[Math.floor(mins.length/2)]:0;
+  const fa=ev.filter(e=>e.action==='quiz_answer'&&e.attempt===1),acc=fa.length?fa.filter(e=>e.correct).length/fa.length:null;
+  const idle=st.filter(s=>s.idle>=7).length,nS=st.reduce((s,x)=>s+x.sess.size,0);
+  /* 最需要補強的課、最難的題 */
+  const byL=new Map(),byQ=new Map();fa.forEach(e=>{const a=byL.get(e.lesson)||[0,0];a[1]++;if(e.correct)a[0]++;byL.set(e.lesson,a);const b=byQ.get(e.item)||[0,0];b[1]++;if(e.correct)b[0]++;byQ.set(e.item,b)});
+  const weakL=[...byL].filter(([,a])=>a[1]>=10).map(([l,a])=>[l,a[0]/a[1],a[1]]).sort((x,y)=>x[1]-y[1]).slice(0,3);
+  const hardQ=[...byQ].filter(([,a])=>a[1]>=5).map(([q,a])=>[q,a[0]/a[1],a[1]]).sort((x,y)=>x[1]-y[1]).slice(0,5);
+  const care=st.filter(s=>s.flags.length).sort((a,b)=>b.flags.length-a.flags.length||a.l.localeCompare(b.l)).slice(0,6);
+  AFTER.push(()=>dailyChart($('#daily'),ev));
+  return`<section class="sec"><h2>全班概況</h2><div class="tiles">
+   <div class="tile"><span>有學習紀錄的學生</span><b>${st.length}</b><small>${FILT.group==='all'?'全班':esc(FILT.group)}</small></div>
+   <div class="tile"><span>學習時段</span><b>${num(nS)}</b><small>平均每人 ${st.length?(nS/st.length).toFixed(1):'—'} 段</small></div>
+   <div class="tile"><span>每人學習時間（中位數）</span><b>${(med/60).toFixed(1)}<small style="display:inline;font-size:15px"> 小時</small></b><small>由操作間隔估計</small></div>
+   <div class="tile"><span>測驗第一次答對率</span><b>${pct(acc)}</b><small>${num(fa.length)} 次第一次作答</small></div>
+   <div class="tile"><span>7 天以上沒有學習</span><b>${idle}</b><small>${idle?'<span class="flag warn">需要關心</span>':'沒有'}</small></div></div></section>
+  <section class="sec"><h2>每天有幾位學生在學習</h2><p class="lede">長條越高，那天上線學習的學生越多。滑鼠移到長條上看人數與學習時間。</p><div id="daily" style="height:220px"></div></section>
+  <section class="sec grid2">
+   <div><h3>最需要補強的課</h3><p class="note">測驗第一次答對率最低的三課</p>${weakL.map(([l,a,n])=>`<div class="hbar"><span>${lchip(l)}</span><span>${meter(a,`第一次作答 ${n} 次`)}</span></div>`).join('')||'<p class="note">資料不足</p>'}
+    <h3 style="margin-top:18px">最難的五題</h3>${hardQ.map(([q,a,n])=>{const m=QM[q];return`<div class="hbar"><span style="font-size:13px"><b>L${m?m.lid:''}</b> ${esc(m?m.src:q)}</span><span>${meter(a,`${m?esc(m.q.slice(0,60)):''}<br>第一次作答 ${n} 人`)}</span></div>`}).join('')||'<p class="note">資料不足</p>'}
+    <p><a class="btn sm" href="#items">看全部題目</a></p></div>
+   <div><h3>需要關心的學生</h3><p class="note">依標記數排序；完整清單和標記的定義在「學生」分頁</p>
+    ${care.length?`<table><tbody>${care.map(s=>`<tr class="click" data-stu="${esc(s.l)}"><td><b>${esc(s.l)}</b></td><td>${s.flags.map(([c,t])=>`<span class="flag ${c}">${t}</span>`).join('')}</td></tr>`).join('')}</tbody></table>`:'<p class="ok">目前沒有需要特別關心的學生。</p>'}
+    <p><a class="btn sm" href="#students">看全部學生</a></p></div></section>`};
+function dailyChart(host,ev){const by=new Map();ev.forEach(e=>{const d=by.get(e.day)||{s:new Set(),m:0};d.s.add(e.learner);d.m+=e.dur;by.set(e.day,d)});
+  if(!by.size){host.innerHTML='<p class="note">這段期間沒有資料</p>';return}
+  const days=[...by.keys()].sort(),d0=Date.parse(days[0]),d1=Date.parse(days[days.length-1]),all=[];for(let t=d0;t<=d1;t+=DAY)all.push(new Date(t).toISOString().slice(0,10));
+  const draw=()=>{const W=host.clientWidth,H=host.clientHeight,ml=34,mb=24,mt=10,iw=W-ml-6,ih=H-mb-mt,max=Math.max(...[...by.values()].map(d=>d.s.size)),
+      step=max<=5?1:max<=10?2:max<=25?5:max<=50?10:20,top=Math.ceil(max/step)*step,bw=iw/all.length,sy=v=>mt+ih-v/top*ih;
+    let s=`<svg width="${W}" height="${H}" role="img" aria-label="每天學習的學生人數">`;
+    for(let v=0;v<=top;v+=step)s+=`<line x1="${ml}" x2="${W-6}" y1="${sy(v)}" y2="${sy(v)}" stroke="var(--grid)"/><text x="${ml-6}" y="${sy(v)+4}" text-anchor="end" font-size="11" style="fill:var(--mut)">${v}</text>`;
+    let lastM='';all.forEach((d,i)=>{const x=ml+i*bw,o=by.get(d),v=o?o.s.size:0,h=ih-(sy(v)-mt);
+      if(v)s+=`<rect x="${(x+Math.min(1,bw*.15)).toFixed(1)}" y="${sy(v).toFixed(1)}" width="${Math.max(1,bw-Math.min(2,bw*.3)).toFixed(1)}" height="${(ih-sy(v)+mt).toFixed(1)}" rx="${bw>6?2:0}" fill="var(--s1)"/>`;
+      s+=`<rect x="${x.toFixed(1)}" y="${mt}" width="${bw.toFixed(1)}" height="${ih}" fill="transparent" data-tip="${esc(`<b>${+d.slice(5,7)}/${+d.slice(8)}</b><br>${v} 位學生・${o?Math.round(o.m):0} 分鐘`)}"/>`;
+      const m=d.slice(0,7);if(m!==lastM){lastM=m;s+=`<text x="${x.toFixed(1)}" y="${H-6}" font-size="11" style="fill:var(--mut)">${+d.slice(5,7)} 月</text><line x1="${x}" x2="${x}" y1="${mt+ih}" y2="${mt+ih+4}" stroke="var(--neu)"/>`}});
+    s+=`<line x1="${ml}" x2="${W-6}" y1="${mt+ih}" y2="${mt+ih}" stroke="var(--neu)"/></svg>`;host.innerHTML=s};
+  watch(host,draw)}
+const OBS=[];function watch(el,fn){let w=0;const ro=new ResizeObserver(()=>{if(el.clientWidth!==w){w=el.clientWidth;fn()}});ro.observe(el);OBS.push(ro)}
+
+/* ---------------- 課次 ---------------- */
+VIEWS.lessons=()=>{const ev=filtered(),L=new Set(ev.map(e=>e.learner)),nL=L.size;
+  const per=LS.map(l=>{const e=ev.filter(x=>x.lesson===l.id),who=k=>new Set(e.filter(k).map(x=>x.learner)).size,fa=e.filter(x=>x.action==='quiz_answer'&&x.attempt===1),ans=e.filter(x=>x.action==='quiz_answer'),items=new Set(ans.map(x=>x.learner+'|'+x.item)),rf=e.filter(x=>x.action==='r_run'&&x.attempt===1);
+    return{l,visit:who(x=>x.page==='lesson')/nL,rc:who(x=>x.code==='RC')/nL,an:who(x=>x.action==='anim_slider'||x.action==='anim_button')/nL,acc:fa.length?fa.filter(x=>x.correct).length/fa.length:null,nfa:fa.length,tries:items.size?ans.length/items.size:null,hint:items.size?e.filter(x=>x.action==='quiz_hint').length/items.size:null,racc:rf.length?rf.filter(x=>x.correct).length/rf.length:null,nrf:rf.length,tool:nL?e.filter(x=>x.code==='TL').length/nL:0}});
+  /* 每一欄各自從最小到最大上色，課與課之間的差異才看得出來 */
+  const nz=k=>{const v=per.map(p=>p[k]).filter(x=>x!=null&&isFinite(x)),lo=Math.min(...v),hi=Math.max(...v);return x=>x==null||!isFinite(x)?null:hi>lo?.12+.88*(x-lo)/(hi-lo):.5};
+  const N={};['visit','rc','an','acc','tries','hint','racc','tool'].forEach(k=>N[k]=nz(k));
+  const figs=LS.flatMap(l=>l.anim.map(k=>{const e=ev.filter(x=>x.item===k&&(x.action==='anim_slider'||x.action==='anim_button'));return{k,l,who:new Set(e.map(x=>x.learner)).size,ops:e.reduce((s,x)=>s+x.n,0)}}));
+  return`<section class="sec"><h2>每一課的學習情況</h2><p class="lede">顏色越深，數值越大；每一欄各自從最小到最大上色，所以只能在同一欄裡比較。「平均作答次數」和「看提示比例」越高，通常代表學生越卡。滑鼠移到格子上看人數。</p>
+  <div class="scroll"><table class="heat"><thead><tr><th>課次</th><th class="n">到過這課</th><th class="n">看過原理</th><th class="n">操作過動畫</th><th class="n">測驗第一次答對率</th><th class="n">平均作答次數</th><th class="n">看提示比例</th><th class="n">R 第一次答對率</th><th class="n">每人用工具次數</th></tr></thead><tbody>
+  ${per.map(p=>`<tr><td>${lchip(p.l.id)}</td>${cell(N.visit(p.visit),pct(p.visit),`${Math.round(p.visit*nL)} / ${nL} 位學生`)}${cell(N.rc(p.rc),pct(p.rc),`${Math.round(p.rc*nL)} 位學生進過原理公式分頁`)}${cell(N.an(p.an),pct(p.an),`${Math.round(p.an*nL)} 位學生拖過滑桿或按過動畫按鈕`)}${cell(N.acc(p.acc),pct(p.acc),`第一次作答 ${p.nfa} 次`)}${cell(N.tries(p.tries),p.tries==null?'—':p.tries.toFixed(2),'每位學生每一題平均作答幾次（含答錯後再答）')}${cell(N.hint(p.hint),pct(p.hint),'看提示次數 ÷ 作答過的題數')}${cell(N.racc(p.racc),pct(p.racc),`R 拼圖第一次執行 ${p.nrf} 次`)}${cell(p.tool?N.tool(p.tool):null,p.tool.toFixed(1),'z 表、t 表、計算機的使用次數 ÷ 學生數')}</tr>`).join('')}
+  </tbody></table></div><p class="note">「到過這課」等比例的分母是這段期間有紀錄的 ${nL} 位學生。第一次答對率只算每一題第一次作答。</p></section>
+  <section class="sec"><h2>動畫有多少人用</h2><p class="lede">拖過滑桿或按過按鈕的學生人數（不含只進到動畫分頁、沒有操作的人）。</p>
+  ${figs.map(f=>`<div class="hbar"><span style="font-size:13px"><b>L${f.l.id}</b> ${esc(META.figs[f.k]||f.k)}</span><span class="tr" data-tip="${esc(`${META.figs[f.k]||f.k}<br>${f.who} 位學生・共操作 ${f.ops} 次`)}"><i style="width:${nL?70*f.who/nL:0}%"></i><b>${f.who} 人</b></span></div>`).join('')}</section>`};
+
+/* ---------------- 題目 ---------------- */
+let QSHOW=25;
+VIEWS.items=()=>{const ev=byLesson(filtered()),qs=META.quiz.filter(q=>!FILT.lesson||q.lid===FILT.lesson),st=new Map();
+  qs.forEach(q=>st.set(q.id,{q,n:0,c:0,opt:{},hint:new Set(),ans:0,who:new Set()}));
+  ev.forEach(e=>{const s=st.get(e.item);if(!s)return;if(e.action==='quiz_answer'){s.ans++;s.who.add(e.learner);if(e.attempt===1){s.n++;if(e.correct)s.c++;s.opt[e.detail]=(s.opt[e.detail]||0)+1}}else if(e.action==='quiz_hint')s.hint.add(e.learner)});
+  const rows=[...st.values()].filter(s=>s.n).map(s=>{const right=s.q.a.map(i=>LET[i]).join(''),w=Object.entries(s.opt).filter(([k])=>k!==right).sort((a,b)=>b[1]-a[1])[0];return{...s,acc:s.c/s.n,wrong:w,right}}).sort((a,b)=>a.acc-b.acc);
+  const rs=META.r.filter(r=>!FILT.lesson||r.lid===FILT.lesson).map(r=>{const e=ev.filter(x=>x.item===r.id&&x.action==='r_run'),f=e.filter(x=>x.attempt===1),w=e.filter(x=>!x.correct);
+    return{r,n:f.length,acc:f.length?f.filter(x=>x.correct).length/f.length:null,err:['order','incomplete','extra'].map(k=>w.filter(x=>x.detail===k).length)}}).filter(x=>x.n).sort((a,b)=>a.acc-b.acc);
+  const RW=new Map(rows.map(r=>[r.q.id,r]));AFTER.push(()=>{$('#qtab').addEventListener('click',e=>{const t=e.target.closest('[data-q]');if(t)qDetail(RW.get(t.dataset.q))});const m=$('#qmore');if(m)m.onclick=()=>{QSHOW=1e4;render()}});
+  return`<section class="sec"><h2>概念題：由難到易</h2><p class="lede">依第一次答對率排序。點一題可以看每個選項被選的比例，找出全班共同的迷思概念。</p>
+   <div class="scroll"><table id="qtab"><thead><tr><th>課次</th><th>出處與題目</th><th class="n">第一次作答</th><th>第一次答對率</th><th>最多人選的錯誤選項</th><th class="n">看過提示</th></tr></thead><tbody>
+   ${rows.slice(0,QSHOW).map(s=>`<tr class="click" data-q="${s.q.id}" tabindex="0"><td><b>L${s.q.lid}</b></td><td><span class="note">${esc(s.q.src)}</span><br>${esc(s.q.q.length>56?s.q.q.slice(0,56)+'…':s.q.q)}</td><td class="n">${s.n}</td><td>${meter(s.acc)}</td><td>${s.wrong?`<b>${esc(s.wrong[0]||'？')}</b> <span class="note">${pct(s.wrong[1]/s.n)} 的人選</span>`:'—'}</td><td class="n">${s.hint.size} 人</td></tr>`).join('')||'<tr><td colspan="6" class="note">這個範圍沒有作答資料</td></tr>'}
+   </tbody></table></div>${rows.length>QSHOW?`<p><button class="btn sm" id="qmore" type="button">顯示全部 ${rows.length} 題</button></p>`:''}
+   <p class="note">只算每位學生每一題的第一次作答（之後答錯再答不算），所以比較能反映學生原本懂不懂。</p></section>
+  <section class="sec"><h2>R 指令題</h2><p class="lede">第一次執行就答對的比例，以及答錯的原因。</p>${legend(['順序不對','少了片段','用了多餘的片段'])}
+   <div class="scroll"><table><thead><tr><th>課次</th><th>題目</th><th class="n">第一次執行</th><th>第一次答對率</th><th style="min-width:200px">答錯的原因</th></tr></thead><tbody>
+   ${rs.map(x=>{const t=x.err.reduce((a,b)=>a+b,0);return`<tr><td><b>L${x.r.lid}</b></td><td>${esc(x.r.q.length>50?x.r.q.slice(0,50)+'…':x.r.q)}</td><td class="n">${x.n}</td><td>${meter(x.acc)}</td><td>${t?`<div class="stack" style="height:18px">${x.err.map((c,i)=>c?`<i class="${SLOTDK[i]?'dk':''}" style="flex:${c};background:${SLOT[i]}" data-tip="${esc(['順序不對','少了片段','用了多餘的片段'][i]+`：${c} 次（${pct(c/t)}）`)}">${c/t>=.2?pct(c/t):''}</i>`:'').join('')}</div>`:'<span class="note">沒有答錯</span>'}</td></tr>`}).join('')||'<tr><td colspan="5" class="note">這個範圍沒有 R 作答資料</td></tr>'}
+   </tbody></table></div></section>`};
+function qDetail(s){const q=s.q,dlg=$('#dlg'),tot=s.n,mx=Math.max(1,...Object.values(s.opt));
+  const keys=q.multi?Object.keys(s.opt).sort((a,b)=>s.opt[b]-s.opt[a]):q.o.map((_,i)=>LET[i]);
+  $('#dlgb').innerHTML=`<header><h2>L${q.lid}・${esc(q.src)}</h2><button class="btn sm" type="button" data-close>關閉</button></header>
+   <div class="qtext">${esc(q.q)}</div>
+   <p class="note">第一次作答 ${tot} 人，答對 ${pct(s.c/tot)}；答錯後再作答，全部共 ${s.ans} 次。${q.multi?'複選題：依學生選的組合統計。':''}</p>
+   ${keys.map(k=>{const c=s.opt[k]||0,right=k===s.right,i=LET.indexOf(k);return`<div class="opt ${right?'right':''}"><b class="l" style="${k.length>1?'width:auto;padding:0 6px;border-radius:12px':''}">${esc(k)}</b><span>${q.multi?esc(k.split('').map(x=>q.o[LET.indexOf(x)]||x).join('、')):esc(q.o[i]||'')}${right?' <span class="ok">✓ 正確答案</span>':s.wrong&&s.wrong[0]===k?' <span class="flag serious">最多人選的錯誤選項</span>':''}</span><span class="tr"><i style="width:${70*c/mx}%"></i><b>${pct(tot?c/tot:0)}</b><span class="note">${c} 人</span></span></div>`}).join('')}`;
+  dlg.showModal()}
+
+/* ---------------- 學習路線 ---------------- */
+const TABN={main:'原理公式',anim:'動畫',r:'R 遊戲',q:'測驗'};
+VIEWS.paths=()=>{const ev=byLesson(filtered()),P=pathRows(ev),acc=[0,1,2,3].map(c=>P.filter(p=>p.cat===c).reduce((a,p)=>[a[0]+p.acc[0],a[1]+p.acc[1]],[0,0]));
+  const ls=LS.filter(l=>!FILT.lesson||l.id===FILT.lesson);
+  /* 分頁之間的移動：同一課裡，從哪個分頁到哪個分頁；換到別頁或結束就算「離開這一課」 */
+  const T=['main','anim','r','q'],mat=T.map(()=>[0,0,0,0,0]);
+  sessionsOf(filtered()).forEach(a=>{const v=a.filter(e=>/^view_/.test(e.action));v.forEach((e,i)=>{if(e.page!=='lesson'||(FILT.lesson&&e.lesson!==FILT.lesson))return;const nx=v[i+1],f=T.indexOf(e.tab);if(f<0)return;
+    if(nx&&nx.page==='lesson'&&nx.lesson===e.lesson&&T.includes(nx.tab))mat[f][T.indexOf(nx.tab)]++;else mat[f][4]++})});
+  return`<section class="sec"><h2>第一次作答前，學生做了什麼？</h2><p class="lede">每一課第一次在「測驗」分頁作答之前，學生有沒有看過原理公式、操作過動畫。網頁的設計順序是 原理 → 動畫 → R → 測驗。</p>
+   ${legend(PATH)}${ls.map(l=>{const c=[0,1,2,3].map(k=>P.filter(p=>p.lid===l.id&&p.cat===k).length);return stackRow(`L${l.id} ${l.short}`,c,PATH,`${c.reduce((a,b)=>a+b,0)} 人`)}).join('')}
+   ${numTable(['課次',...PATH],ls.map(l=>[`L${l.id}`,...[0,1,2,3].map(k=>P.filter(p=>p.lid===l.id&&p.cat===k).length)]))}</section>
+  <section class="sec"><h2>先看內容的學生，測驗答得比較好嗎？</h2><p class="lede">依「第一次作答前做了什麼」分組，比較那一課測驗的第一次答對率。這是相關，不代表因果：認真的學生本來就可能答得比較好。</p>
+   ${acc.map((a,i)=>`<div class="hbar"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${SLOT[i]};margin-right:6px"></i>${PATH[i]}</span><span class="tr" data-tip="${esc(`${PATH[i]}：第一次作答 ${a[1]} 次，答對 ${a[0]} 次`)}"><i style="width:${a[1]?70*a[0]/a[1]:0}%;background:${SLOT[i]}"></i><b>${a[1]?pct(a[0]/a[1]):'—'}</b><span class="note">n=${a[1]}</span></span></div>`).join('')}</section>
+  <section class="sec"><h2>在一課裡，學生怎麼切換分頁</h2><p class="lede">每一列加起來是 100%：從左邊的分頁離開後，下一步去了哪裡。</p>
+   <div class="scroll"><table class="heat"><thead><tr><th>從</th>${[...T.map(t=>TABN[t]),'離開這一課'].map(t=>`<th class="n">到 ${t}</th>`).join('')}<th class="n">次數</th></tr></thead><tbody>
+   ${T.map((t,i)=>{const s=mat[i].reduce((a,b)=>a+b,0);return`<tr><td><b>${TABN[t]}</b></td>${mat[i].map((c,j)=>cell(s?c/s:0,s?pct(c/s):'—',`${TABN[t]} → ${j<4?TABN[T[j]]:'離開這一課'}：${c} 次`)).join('')}<td class="n">${s}</td></tr>`}).join('')}</tbody></table></div></section>`};
+
+/* ---------------- 答錯之後 ---------------- */
+let COLLAPSE=false;
+VIEWS.wrong=()=>{const gs=groups(),rowsFor=FILT.group==='all'?[['全班','all'],...gs.map(g=>[g,g])]:[[FILT.group,FILT.group]];
+  const evg=g=>byLesson(filtered(g)),Q=rowsFor.map(([n,g])=>[n,afterWrong(evg(g),'QW','quiz_answer')]),R=rowsFor.map(([n,g])=>[n,afterWrong(evg(g),'RW','r_run')]),H=rowsFor.map(([n,g])=>[n,hintEffect(evg(g))]);
+  const net=lsa(byLesson(filtered()),COLLAPSE);
+  AFTER.push(()=>{drawNet($('#net'),net);$('#collapse').onchange=e=>{COLLAPSE=e.target.checked;render()}});
+  return`<section class="sec"><h2>測驗答錯之後，學生的下一步</h2><p class="lede">答錯後是直接再猜一次、看提示、回去看內容，還是查表計算？「直接再作答」比例很高，可能代表學生在猜答案。</p>
+   ${legend(NEXT)}${Q.map(([n,c])=>stackRow(n,c,NEXT)).join('')}
+   <h3 style="margin-top:20px">R 拼圖答錯之後</h3>${R.map(([n,c])=>stackRow(n,c,NEXT)).join('')}
+   ${numTable(['','',...NEXT],[...Q.map(([n,c])=>['測驗',n,...c]),...R.map(([n,c])=>['R',n,...c])])}</section>
+  <section class="sec"><h2>看提示有幫助嗎？</h2><p class="lede">同一題答錯後再作答時的答對率：中間有看提示（或操作提示裡的小圖），和沒有看提示直接再答。</p>
+   ${legend(['直接再作答','看提示後再作答'])}
+   ${H.map(([n,h])=>`<div class="hbar"><span><b>${esc(n)}</b></span><span style="display:grid;gap:3px">${[['none',0],['hint',1]].map(([k,i])=>{const a=h[k];return`<span class="tr" data-tip="${esc(`${n}・${['直接再作答','看提示後再作答'][i]}：${a[1]} 次，答對 ${a[0]} 次`)}"><i style="width:${a[1]?70*a[0]/a[1]:0}%;background:${SLOT[i]}"></i><b>${a[1]?pct(a[0]/a[1]):'—'}</b><span class="note">n=${a[1]}</span></span>`}).join('')}</span></div>`).join('')}</section>
+  <section class="sec"><h2>學習行為的轉移（滯後序列分析）</h2><p class="lede">箭頭代表「做完 A 之後，接著做 B」出現的次數顯著高於隨機（調整後殘差 z &gt; 1.96，且至少 3 次）。箭頭越粗，次數越多。滑鼠移到行為上，只看從它出發的箭頭。</p>
+   <label class="note"><input type="checkbox" id="collapse" ${COLLAPSE?'checked':''}> 連續相同的行為只算一次（例如 測驗答錯→測驗答錯 不算）</label>
+   <div class="grid2" style="margin-top:8px"><div id="net" style="max-width:580px"></div>
+   <div><h3>顯著的轉移</h3><p class="note">${FILT.group==='all'?'全班':esc(FILT.group)}・${FILT.lesson?'L'+FILT.lesson:'全部課次'}・共 ${num(net.N)} 個轉移。z 越大，這個順序越常出現。</p>
+   <div class="scroll" style="max-height:420px;overflow-y:auto"><table><thead><tr><th>先</th><th>接著</th><th class="n">次數</th><th class="n">z</th></tr></thead><tbody>${net.sig.map(s=>`<tr><td>${CODE[s.a]}</td><td>${CODE[s.b]}</td><td class="n">${s.f}</td><td class="n">${s.z.toFixed(2)}</td></tr>`).join('')||'<tr><td colspan="4" class="note">沒有顯著的轉移</td></tr>'}</tbody></table></div></div></div></section>`};
+function drawNet(host,net){const W=580,cx=W/2,cy=W/2,R=196,nr=22,used=CODES.filter(c=>net.r[c]||net.sig.some(s=>s.b===c)),P={};
+  used.forEach((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/used.length;P[c]=[cx+R*Math.cos(a),cy+R*Math.sin(a),a]});
+  const fmax=Math.max(1,...net.sig.map(s=>s.f)),wd=f=>1.5+6*Math.sqrt(f/fmax);
+  let s=`<svg viewBox="0 0 ${W} ${W}" width="100%" role="img" aria-label="學習行為轉移網絡圖"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--ink)"/></marker></defs><g id="edges">`;
+  net.sig.forEach(e=>{const[x1,y1,a1]=P[e.a],[x2,y2]=P[e.b],tip=esc(`<b>${CODE[e.a]} → ${CODE[e.b]}</b><br>${e.f} 次・z = ${e.z.toFixed(2)}`);
+    if(e.a===e.b){const ox=x1+Math.cos(a1)*(nr+9),oy=y1+Math.sin(a1)*(nr+9);s+=`<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="9" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="${Math.min(4,wd(e.f)).toFixed(1)}" data-from="${e.a}" data-tip="${tip}"/>`;return}
+    const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,mx=(x1+x2)/2-uy*26,my=(y1+y2)/2+ux*26;
+    const sx=x1+ux*nr,sy=y1+uy*nr,tx=x2-ux*(nr+3),ty=y2-uy*(nr+3);
+    s+=`<path d="M${sx.toFixed(1)} ${sy.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="${wd(e.f).toFixed(1)}" marker-end="url(#ah)" data-from="${e.a}" data-tip="${tip}"/>`});
+  s+='</g>';used.forEach(c=>{const[x,y,a]=P[c],lx=cx+(R+nr+42)*Math.cos(a),ly=cy+(R+nr+42)*Math.sin(a);
+    s+=`<g class="nd" data-node="${c}" tabindex="0" data-tip="${esc(`<b>${c} ${CODE[c]}</b><br>出發 ${net.r[c]||0} 次`)}"><circle cx="${x}" cy="${y}" r="${nr}" style="fill:var(--bg);stroke:var(--ink);stroke-width:2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="800">${c}</text><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="12" style="fill:var(--mut)">${CODE[c]}</text></g>`});
+  host.innerHTML=s+'</svg>';const g=host.querySelector('#edges');
+  host.querySelectorAll('.nd').forEach(n=>{const on=()=>g.querySelectorAll('[data-from]').forEach(p=>p.style.strokeOpacity=p.dataset.from===n.dataset.node?'1':'.08'),off=()=>g.querySelectorAll('[data-from]').forEach(p=>p.style.strokeOpacity='');
+    n.addEventListener('mouseenter',on);n.addEventListener('mouseleave',off);n.addEventListener('focus',on);n.addEventListener('blur',off)})}
+
+/* ---------------- 學習時間 ---------------- */
+VIEWS.time=()=>{const ev=filtered(),wk=Array.from({length:7},()=>Array(24).fill(0));ev.forEach(e=>wk[e.wd][e.hr]+=e.dur);const mx=Math.max(1,...wk.flat());
+  const M=learnerStats(ev),ls=[...M.keys()].sort();
+  const days=[...new Set(ev.map(e=>e.day))].sort();let all=[];if(days.length){for(let t=Date.parse(days[0]);t<=Date.parse(days[days.length-1]);t+=DAY)all.push(new Date(t).toISOString().slice(0,10))}
+  const dm=Math.max(1,...[...M.values()].flatMap(s=>[...s.days.values()]));
+  return`<section class="sec"><h2>學生都在什麼時候學習</h2><p class="lede">星期 × 時段的學習時間（分鐘），顏色越深代表越多人在這個時段學習。</p>
+   <div class="scroll"><table class="heat wk" style="min-width:640px"><thead><tr><th></th>${Array.from({length:24},(_,h)=>`<th class="n" style="padding:2px;text-align:center;font-weight:400">${h%3?'':h}</th>`).join('')}</tr></thead><tbody>
+   ${'一二三四五六日'.split('').map((d,i)=>`<tr><td style="padding:2px 8px"><b>週${d}</b></td>${wk[i].map((m,h)=>cell(m/mx,'',`週${d} ${h}:00–${h+1}:00<br>${Math.round(m)} 分鐘`)).join('')}</tr>`).join('')}</tbody></table></div></section>
+  <section class="sec"><h2>每位學生每天的學習</h2><p class="lede">一列一位學生，一格一天；顏色越深，那天學得越久。空白代表那天沒有學習。點學生代碼看個人細節。</p>
+   ${lane(ls.map(l=>[l,M.get(l).days]),all,dm,true)}</section>`};
+function lane(rows,all,dm,click){if(!all.length)return'<p class="note">沒有資料</p>';
+  const cw=all.length>120?6:all.length>60?9:14;
+  return`<div class="scroll"><div class="lane" style="grid-template-columns:max-content repeat(${all.length},${cw}px)"><span class="lb"></span>${all.map((d,i)=>`<span class="mh">${d.slice(8)==='01'||i===0?(+d.slice(5,7))+'月':''}</span>`).join('')}
+   ${rows.map(([l,m])=>`<span class="lb">${click?`<a href="#students" data-stu="${esc(l)}">${esc(l)}</a>`:esc(l)}</span>${all.map(d=>{const v=m.get(d)||0,c=seq(v/dm);return`<span class="cl" style="${c?`background:${c}`:''}" ${v?`data-tip="${esc(`<b>${l}</b>・${+d.slice(5,7)}/${+d.slice(8)}<br>${Math.round(v)} 分鐘`)}"`:''}></span>`}).join('')}`).join('')}</div></div>`}
+
+/* ---------------- 學生 ---------------- */
+let SORT=['flags',-1];
+VIEWS.students=()=>{const M=learnerStats(filtered()),st=[...M.values()];
+  const col=[['l','研究代碼',s=>s.l],['last','最後學習',s=>s.last],['sess','學習時段',s=>s.sess.size],['min','學習時間',s=>s.min],['lessons','到過的課',s=>s.lessons.size],['items','作答題數',s=>s.items.size],['acc','第一次答對率',s=>s.acc??-1],['hint','看提示',s=>s.hint],['r','R 完成',s=>s.rdone.size],['flags','標記',s=>s.flags.length]];
+  const c=col.find(x=>x[0]===SORT[0])||col[9];st.sort((a,b)=>{const x=c[2](a),y=c[2](b);return(x<y?-1:x>y?1:0)*SORT[1]||a.l.localeCompare(b.l)});
+  AFTER.push(()=>{$('#stab thead').addEventListener('click',e=>{const h=e.target.closest('[data-sort]');if(!h)return;SORT=[h.dataset.sort,SORT[0]===h.dataset.sort?-SORT[1]:-1];render()});
+    $('#bexp').onclick=()=>{const head=['learner','last_active','idle_days','sessions','minutes','lessons_visited','quiz_items','first_try_correct','first_try_n','first_try_rate','hints','r_done','flags'];
+      const q=v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:v;
+      const lines=[head.join(','),...st.map(s=>[s.l,new Date(s.last+480*6e4).toISOString().slice(0,10),s.idle.toFixed(1),s.sess.size,Math.round(s.min),s.lessons.size,s.items.size,s.first[0],s.first[1],s.acc==null?'':s.acc.toFixed(3),s.hint,s.rdone.size,s.flags.map(f=>f[1]).join('；')].map(q).join(','))];
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')+'\r\n'],{type:'text/csv'}));a.download='初等應用統計-學生摘要.csv';document.body.appendChild(a);a.click();a.remove()}});
+  return`<section class="sec"><h2>每位學生</h2><p class="lede">點欄位名稱排序，點一列看個人細節。學習時間是由操作間隔估計（兩次操作間隔超過 5 分鐘只算 5 分鐘、切到別的 App 不算）。</p>
+   <p><button class="btn sm" id="bexp" type="button">下載這張表（CSV）</button></p>
+   <div class="scroll"><table id="stab"><thead><tr>${col.map(([k,t])=>`<th data-sort="${k}" class="${['l','flags','acc'].includes(k)?'':'n'}" ${SORT[0]===k?`aria-sort="${SORT[1]>0?'ascending':'descending'}"`:''} tabindex="0">${t}</th>`).join('')}</tr></thead><tbody>
+   ${st.map(s=>`<tr class="click" data-stu="${esc(s.l)}" tabindex="0"><td><b>${esc(s.l)}</b></td><td class="n">${fdate(s.last)}${s.idle>=1?`<br><span class="note">${Math.floor(s.idle)} 天前</span>`:''}</td><td class="n">${s.sess.size}</td><td class="n">${(s.min/60).toFixed(1)} 小時</td><td class="n">${s.lessons.size}</td><td class="n">${s.items.size}</td><td>${meter(s.acc,`第一次作答 ${s.first[1]} 次`)}</td><td class="n">${s.hint}</td><td class="n">${s.rdone.size} / ${META.r.length}</td><td>${s.flags.map(([c,t])=>`<span class="flag ${c}">${t}</span>`).join('')||'<span class="note">—</span>'}</td></tr>`).join('')}
+   </tbody></table></div>
+   <details class="num" open><summary>標記怎麼來的</summary><ul class="note">
+    <li><span class="flag warn">N 天沒有學習</span>最後一筆紀錄距離資料中最後一天 7 天以上。</li>
+    <li><span class="flag crit">第一次答對率偏低</span>第一次作答至少 10 題，答對不到 50%。</li>
+    <li><span class="flag serious">答錯常直接再猜</span>測驗答錯至少 10 次，其中 70% 以上下一步就是同一題再作答（沒有看提示、沒有回去看內容）。</li>
+    <li><span class="flag warn">常沒看內容就作答</span>作答過至少 3 課，其中 60% 以上的課，第一次作答前沒有看原理也沒有操作動畫。</li></ul>
+    <p class="note">標記只是提醒老師留意，不是診斷；門檻可以在程式碼 learnerStats() 裡調整。</p></details></section>`};
+function stuDetail(l){const ev=filtered().filter(e=>e.learner===l),s=learnerStats(ev).get(l);if(!s)return;
+  const per=LS.map(x=>{const e=ev.filter(y=>y.lesson===x.id),fa=e.filter(y=>y.action==='quiz_answer'&&y.attempt===1);return{x,visit:e.some(y=>y.page==='lesson'),rc:e.some(y=>y.code==='RC'),an:e.some(y=>y.action==='anim_slider'||y.action==='anim_button'),fa:fa.length,c:fa.filter(y=>y.correct).length,r:new Set(e.filter(y=>y.code==='RR').map(y=>y.item)).size,min:e.reduce((a,y)=>a+y.dur,0),path:s.lessonFirst.get(x.id)}});
+  const days=[...s.days.keys()].sort(),all=[];if(days.length)for(let t=Date.parse(days[0]);t<=Date.parse(days[days.length-1]);t+=DAY)all.push(new Date(t).toISOString().slice(0,10));
+  const ck=CODES.filter(c=>s.codes[c]),cm=Math.max(1,...ck.map(c=>s.codes[c]));
+  $('#dlgb').innerHTML=`<header><h2>${esc(l)}</h2>${s.flags.map(([c,t])=>`<span class="flag ${c}">${t}</span>`).join('')}<button class="btn sm" type="button" data-close>關閉</button></header>
+   <div class="tiles"><div class="tile"><span>學習時間</span><b>${(s.min/60).toFixed(1)}<small style="display:inline;font-size:14px"> 小時</small></b></div><div class="tile"><span>學習時段</span><b>${s.sess.size}</b></div><div class="tile"><span>第一次答對率</span><b>${pct(s.acc)}</b><small>${s.first[1]} 題</small></div><div class="tile"><span>最後學習</span><b>${fdate(s.last)}</b></div></div>
+   <h3 style="margin-top:16px">每一課</h3><div class="scroll"><table><thead><tr><th>課次</th><th>看原理</th><th>操作動畫</th><th>第一次作答前</th><th class="n">測驗第一次答對</th><th class="n">R 完成</th><th class="n">分鐘</th></tr></thead><tbody>
+   ${per.map(p=>`<tr><td>${lchip(p.x.id)}</td><td>${p.rc?'<span class="ok">✓</span>':'—'}</td><td>${p.an?'<span class="ok">✓</span>':'—'}</td><td>${p.path==null?'<span class="note">還沒作答</span>':PATH[p.path]}</td><td class="n">${p.fa?`${p.c} / ${p.fa}`:'—'}</td><td class="n">${p.r} / ${p.x.nr}</td><td class="n">${Math.round(p.min)}</td></tr>`).join('')}</tbody></table></div>
+   <h3 style="margin-top:16px">每天的學習</h3>${lane([[l,s.days]],all,Math.max(1,...s.days.values()),false)}
+   <h3 style="margin-top:16px">各種行為的次數</h3>${ck.map(c=>`<div class="hbar"><span>${c} ${CODE[c]}</span><span class="tr"><i style="width:${70*s.codes[c]/cm}%"></i><b>${s.codes[c]}</b></span></div>`).join('')}`;
+  $('#dlg').showModal()}
+
+/* ---------------- 互動綁定 ---------------- */
+function bindFilters(){const f=$('#frange');f.onchange=()=>{FILT.range=f.value;render()};
+  const a=$('#ffrom'),b=$('#fto');if(a){a.onchange=()=>{FILT.from=a.value;render()};b.onchange=()=>{FILT.to=b.value;render()}}
+  $('#fgroup').onchange=e=>{FILT.group=e.target.value;render()};const l=$('#flesson');if(l)l.onchange=()=>{FILT.lesson=+l.value;QSHOW=25;render()};
+  $('#bgroup').onclick=()=>$('#gin').click()}
+function bindDrop(){const d=$('#drop');if(!d)return;['dragenter','dragover'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));
+  d.addEventListener('drop',e=>ingestFiles([...e.dataTransfer.files]))}
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();if(!e.target.closest('#drop')&&e.dataTransfer.files.length)ingestFiles([...e.dataTransfer.files])});
+$('#fin').addEventListener('change',e=>{ingestFiles([...e.target.files]);e.target.value=''});
+$('#gin').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const r=parseCSV(await f.text()),h=r[0].map(x=>x.trim().toLowerCase()),il=h.indexOf('learner'),ig=h.indexOf('group');if(il<0||ig<0)throw 0;
+  CUSTOM=new Map(r.slice(1).filter(x=>x[il]&&x[ig]).map(x=>[x[il].trim(),x[ig].trim()]));FILT.group='all';autoGroups();render()}catch(_){alert('分組檔需要 learner 和 group 兩個欄位（CSV）。')}});
+$('#bclear').onclick=()=>{if(!confirm('清除這個頁面上匯入的所有資料？（原始檔案不受影響）'))return;D.ev=[];D.ids=new Set();D.files=[];D.noCode=[];BAD=[];CUSTOM=null;GRP.clear();render()};
+addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.some(x=>x[0]===t)){TAB=t;if(D.ev.length){render();scrollTo(0,0)}}});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){$('#dlg').close();return}const s=e.target.closest('[data-stu]');if(s&&D.ev.length){e.preventDefault();stuDetail(s.dataset.stu)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target.closest&&e.target.closest('[data-stu],[data-q]');if(t){e.preventDefault();t.click()}});
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('#dlg').close()});
+/* 提示框：滑鼠移上去、鍵盤聚焦、手機點一下都會出現 */
+const tip=$('#tip');let tipEl=null;
+const showTip=(el,x,y)=>{tipEl=el;tip.innerHTML=el.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.min(innerWidth-r.width-8,Math.max(8,x+14))+'px';tip.style.top=(y+r.height+24>innerHeight?y-r.height-12:y+16)+'px'};
+document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el)showTip(el,e.clientX,e.clientY);else if(tipEl){tip.hidden=true;tipEl=null}});
+document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el){const r=el.getBoundingClientRect();showTip(el,r.left,r.bottom)}});
+addEventListener('scroll',()=>{tip.hidden=true;tipEl=null},{passive:true});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>D.ev.length&&render());
+
+render();
+if(BACKEND.url)BACKEND.load().catch(err=>{$('#srcline').textContent='無法從後端載入資料：'+err.message});
+}
+
+</script>
+</body>
+</html>
