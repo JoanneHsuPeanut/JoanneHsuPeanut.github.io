@@ -2044,7 +2044,7 @@ function home(){
    <div class="scroll" style="margin-top:16px"><table><thead><tr><th>分析</th><th>R（簡報寫法）</th><th>SPSS</th><th>課次</th></tr></thead><tbody>
    ${[['讀入 SPSS 檔','library(haven)\nks.dat <- read_spss("kid_score.sav")','檔案 > 開啟 > 資料','L2'],['畫圖（直方圖、長條圖、圓餅圖）','library(ggplot2)\nggplot(kid_score, aes(x = kid_score)) +\n  geom_histogram(binwidth = 5)','統計圖 > 圖表建立器','L3'],['描述統計','summary(ks.dat)\nlibrary(psych); describe(ks.dat)','分析 > 敘述統計 > 描述性統計量','L4'],['分組描述統計','describeBy(ks.dat$kid_score, ks.dat$mom_hs)','分析 > 比較平均數法 > 平均數','L10'],['相關','cor.test(x, y, method = "pearson")','分析 > 相關 > 雙變數','L6'],['單一樣本 t 檢定','t.test(ks.dat$kid_score, mu = 80)','分析 > 比較平均數法 > 單一樣本 T 檢定','L9'],['Levene 檢定','library(car)\nleveneTest(DV ~ IV, center = "mean")','（獨立樣本 T 檢定的輸出中）','L10'],['獨立樣本 t 檢定','t.test(DV ~ IV)　# Welch\nt.test(DV ~ IV, var.equal = TRUE)','分析 > 比較平均數法 > 獨立樣本 T 檢定','L10'],['成對樣本 t 檢定','t.test(wide.dat$Before, wide.dat$After, paired = T)','分析 > 比較平均數法 > 成對樣本 T 檢定','L10']].map(r=>`<tr><td>${r[0]}</td><td><code style="white-space:pre-wrap">${esc(r[1])}</code></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}
    </tbody></table></div><p class="note">SPSS 選單名稱以繁體中文版為準，不同版本可能略有差異。</p></div></section>
-   <footer><div class="wrap">R 遊戲積分、測驗作答與學習行為紀錄都只存在這台裝置的瀏覽器裡。所有動畫皆以 SVG 繪製。教材內容整理自課程簡報、筆記與課後測驗。</div></footer>`;
+   <footer><div class="wrap">R 遊戲積分、測驗作答與學習行為紀錄都只存在這台裝置的瀏覽器裡。所有動畫皆以 SVG 繪製。教材內容整理自課程簡報、筆記與課後測驗。</div><div class="wrap">聯絡製作者：joanne.hsu.peanut@gmail.com</div></footer>`;
   const svg=app.querySelector('.mapfig svg'),box=app.querySelector('.mapfig');watch(box,()=>drawMap(svg,box.clientWidth));
 }
 
